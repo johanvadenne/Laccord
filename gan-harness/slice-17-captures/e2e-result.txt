@@ -1,0 +1,108 @@
+PASS  permission négative : modo -> 403
+PASS  permission négative : marie -> 403
+PASS  permission négative : susan -> 403
+PASS  permission négative : pierre -> 403
+PASS  permission négative : frank -> 403
+PASS  permission négative : zoe -> 403
+PASS  groupe inconnu et non-membre indiscernables (corps identiques)
+PASS  aucune adresse dans les refus
+PASS  transfert par un modérateur -> 403
+PASS  IDOR : membre d'un autre groupe -> 404
+PASS  cible inconnue -> 404 identique à l'IDOR
+PASS  cible susan (non active) -> 409 NOT_ACTIVE
+PASS  cible pierre (non active) -> 409 NOT_ACTIVE
+PASS  cible frank (non active) -> 409 NOT_ACTIVE
+PASS  promotion d'une cible en suppression de compte -> 409
+PASS  rôle hors énumération -> 400
+PASS  JSON mal formé -> 400 INVALID_JSON
+PASS  corps vide -> 400
+PASS  identifiant avec octet nul -> 400
+PASS  R-03 : le seul administrateur ne peut pas se rétrograder -> 409 LAST_ADMIN
+PASS  avant : un membre ne peut pas créer de projet (403)
+PASS  Participants (administrateur) : un seul h1
+PASS  Participants (administrateur) : repère main
+PASS  Participants (administrateur) : aucun débordement horizontal à 375px
+PASS  Participants (administrateur) : aucun débordement horizontal à 320px
+PASS  Participants (administrateur) : aucun débordement horizontal à 640px (= 200 % sur 1280)
+PASS  Participants : un lien « Gérer le rôle de X » par membre actif (libellé complet)
+PASS  Participants : aucun lien pour les non-actifs
+PASS  Participants : liens de rôle : cibles >= 44 px (5 contrôles)
+PASS  Fiche de Marie (administrateur) : un seul h1
+PASS  Fiche de Marie (administrateur) : repère main
+PASS  Fiche de Marie (administrateur) : aucun débordement horizontal à 375px
+PASS  Fiche de Marie (administrateur) : aucun débordement horizontal à 320px
+PASS  Fiche de Marie (administrateur) : aucun débordement horizontal à 640px (= 200 % sur 1280)
+PASS  fiche : section « Rôle dans le groupe »
+PASS  fiche : fieldset avec légende
+PASS  fiche : trois radios décrits (aria-describedby)
+PASS  Fiche : radios, bouton : cibles >= 44 px (4 contrôles)
+PASS  Confirmation du rôle : un seul h1
+PASS  Confirmation du rôle : repère main
+PASS  Confirmation du rôle : aucun débordement horizontal à 375px
+PASS  Confirmation du rôle : aucun débordement horizontal à 320px
+PASS  Confirmation du rôle : aucun débordement horizontal à 640px (= 200 % sur 1280)
+PASS  confirmation : dit ce qui change
+PASS  confirmation : aucune saisie à retaper
+PASS  Confirmation : bouton et lien : cibles >= 44 px (2 contrôles)
+PASS  retour à la fiche avec role=status
+PASS  fiche : rôle actuel en texte (Modérateur)
+PASS  Participants (membre) : le rôle Modérateur de Marie est visible
+PASS  Participants (membre) : aucun lien « Gérer le rôle »
+PASS  fiche (membre) : pas de section Rôle, rôle en texte discret
+PASS  page de confirmation du rôle (membre) : refusée (403)
+PASS  après nomination : Marie (modératrice) peut créer un projet (201)
+PASS  après nomination : Marie accède au centre de modération
+PASS  Marie (modératrice) n'accède pas au transfert (403 lisible)
+PASS  modératrice : page inviter refusée sans erreur 500
+PASS  modératrice : noms exigés -> 403
+PASS  modératrice : anonymat -> 403
+PASS  modératrice : rôles -> 403
+PASS  modératrice : invitations -> 403
+PASS  journal : « Alice a nommé Marie modérateur. »
+PASS  journal : aucune adresse
+PASS  après rétrogradation : Marie ne peut plus créer de projet (403)
+PASS  après rétrogradation : centre de modération refusé (403, pas de 500)
+PASS  même rôle : la page de confirmation n'offre aucune action
+PASS  fiche de soi (seul administrateur) : message LAST_ADMIN
+PASS  confirmation (course perdue) : refus LAST_ADMIN relayé en role=alert
+PASS  refus LAST_ADMIN : le focus est sur l'alerte
+PASS  quitter : refus LAST_ADMIN avec lien « Désigner un autre administrateur »
+PASS  suppression : un lien par groupe bloquant (seul Village du Lac)
+PASS  paramètres : zone sensible + transfert, rien d'autre (archiver, exporter, supprimer le groupe, bientôt)
+PASS  Paramètres (administrateur) : un seul h1
+PASS  Paramètres (administrateur) : repère main
+PASS  Paramètres (administrateur) : aucun débordement horizontal à 375px
+PASS  Paramètres (administrateur) : aucun débordement horizontal à 320px
+PASS  Paramètres (administrateur) : aucun débordement horizontal à 640px (= 200 % sur 1280)
+PASS  Transfert : choix : un seul h1
+PASS  Transfert : choix : repère main
+PASS  Transfert : choix : aucun débordement horizontal à 375px
+PASS  Transfert : choix : aucun débordement horizontal à 320px
+PASS  Transfert : choix : aucun débordement horizontal à 640px (= 200 % sur 1280)
+PASS  transfert : candidats actifs seulement (Modo, Marie, Paul, Dan ; ni Susan, Pierre, Frank, ni soi)
+PASS  Transfert : choix : cibles >= 44 px (5 contrôles)
+PASS  confirmation sans cible : retour au choix avec role=alert
+PASS  Transfert : confirmation : un seul h1
+PASS  Transfert : confirmation : repère main
+PASS  Transfert : confirmation : aucun débordement horizontal à 375px
+PASS  Transfert : confirmation : aucun débordement horizontal à 320px
+PASS  Transfert : confirmation : aucun débordement horizontal à 640px (= 200 % sur 1280)
+PASS  confirmation : conséquences en toutes lettres
+PASS  Transfert : confirmation : cibles >= 44 px (2 contrôles)
+PASS  transfert : role=status de réussite
+PASS  ancienne administratrice : paramètres (transfert) sans erreur 500 (statut 403)
+PASS  ancienne administratrice : inviter sans erreur 500 (statut 403)
+PASS  ancienne administratrice : membres (demandes) sans erreur 500 (statut 403)
+PASS  ancienne administratrice : noms exigés -> 403
+PASS  ancienne administratrice : anonymat -> 403
+PASS  ancienne administratrice : la carte des étapes du créateur n'apparaît plus
+PASS  nouvel administrateur : peut gérer les rôles
+PASS  journal : « Alice a transféré l'administration à Paul »
+PASS  après transfert : l'ancienne administratrice peut quitter le groupe
+PASS  après transfert : la suppression de compte est acceptée (30 jours, annulable)
+PASS  compte en suppression : refus ACCOUNT_DELETION_PENDING
+PASS  suppression annulable
+PASS  Mairie (deux administrateurs) : Alice peut se rétrograder (aucun blocage affiché)
+PASS  Mairie : Bob, désormais seul administrateur, est refusé (LAST_ADMIN)
+
+Total : 106 PASS, 0 FAIL

@@ -1,0 +1,45 @@
+import type { CalendarEvent } from "../../src/domain/types";
+
+const T = (iso: string) => new Date(iso);
+
+export function event(over: Partial<CalendarEvent> = {}): CalendarEvent {
+  return {
+    id: "e1",
+    groupId: "g1",
+    projectId: null,
+    organizerUserId: "org",
+    createdByUserId: "org",
+    titre: "Repas des anciens",
+    description: null,
+    categorie: "FETE",
+    startsAt: T("2026-11-15T11:00:00Z"),
+    endsAt: T("2026-11-15T14:00:00Z"),
+    lieu: "Salle des fetes",
+    inscriptionActive: true,
+    placesMax: null,
+    repondreAvant: null,
+    listeAttenteActive: false,
+    visibiliteParticipants: "LISTE",
+    status: "PUBLIE",
+    motifRefus: null,
+    motifAnnulation: null,
+    annuleAt: null,
+    noticeRevision: 1,
+    noticedRevision: 0,
+    noticeKind: "PUBLIE",
+    noticeDetail: null,
+    noticeClaimedAt: null,
+    contentRevision: 0,
+    personnesMax: 5,
+    noticeDueAt: null,
+    noticeAttempts: 0,
+    noticeBudgetSince: null,
+    noticeBudgetCount: 0,
+    rappelAt: null,
+    rappelEnvoyeAt: null,
+    rappelClaimedAt: null,
+    createdAt: T("2026-10-01T10:00:00Z"),
+    updatedAt: T("2026-10-01T10:00:00Z"),
+    ...over,
+  };
+}

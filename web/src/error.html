@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Le service est momentanément indisponible — Laccord</title>
+		<style>
+			body {
+				margin: 0;
+				font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+				background: #faf8f3;
+				color: #1f2a24;
+				line-height: 1.5;
+			}
+			main {
+				max-width: 40rem;
+				margin: 0 auto;
+				padding: 2rem 1.25rem 4rem;
+			}
+			a,
+			button {
+				display: inline-flex;
+				align-items: center;
+				min-height: 44px;
+				font: inherit;
+			}
+			button {
+				padding: 0 1.25rem;
+				border: 1px solid #203f2f;
+				background: #203f2f;
+				color: #fff;
+				border-radius: 10px;
+				font-weight: 600;
+				cursor: pointer;
+			}
+			a {
+				color: #203f2f;
+			}
+			:focus-visible {
+				outline: 3px solid #1b63c4;
+				outline-offset: 2px;
+			}
+		</style>
+	</head>
+	<body>
+		<main id="contenu">
+			<h1>Le service est momentanément indisponible</h1>
+			<p role="alert">
+				Laccord rencontre un problème (code %sveltekit.status%). Vos données ne sont pas perdues : patientez
+				quelques instants puis réessayez.
+			</p>
+			<p><button type="button" onclick="location.reload()">Réessayer</button></p>
+			<p><a href="/groupes">Revenir à mes groupes</a></p>
+		</main>
+	</body>
+</html>

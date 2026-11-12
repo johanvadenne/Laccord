@@ -1,0 +1,24 @@
+{
+  "name": "laccord",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Laccord — décision collective pour groupes (village, association). Monorepo (API Hono + web SvelteKit).",
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=api",
+    "dev:web": "npm run dev --workspace=web",
+    "test:api": "npm run test --workspace=api",
+    "test:web": "npm run test --workspace=web",
+    "test": "npm run test:api && npm run test:web",
+    "typecheck": "npm run typecheck --workspace=api"
+  },
+  "allowScripts": {
+    "@prisma/client": true,
+    "@prisma/engines": true,
+    "esbuild": true,
+    "prisma": true
+  }
+}

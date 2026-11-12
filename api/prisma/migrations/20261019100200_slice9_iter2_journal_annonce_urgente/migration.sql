@@ -1,0 +1,2 @@
+-- AlterEnum (IF NOT EXISTS : rejouable)
+ALTER TYPE "ModerationJournalType" ADD VALUE IF NOT EXISTS 'ANNONCE_URGENTE_PUBLIEE';

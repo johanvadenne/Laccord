@@ -1,0 +1,27 @@
+# Point d'entrée unique : HTTPS automatique (Let's Encrypt) pour les deux domaines.
+# Les noms de domaine doivent pointer (A/AAAA) vers l'IP du VPS avant le démarrage.
+#
+# Tranche 12 (accès des personnes extérieures) :
+#  - Caddy ÉCRASE X-Forwarded-For par l'adresse réelle du client (aucun proxy amont déclaré dans `trusted_proxies`) : c'est cette
+#    valeur, et elle seule, que l'API et le serveur web croient (réseau Docker interne uniquement, voir TRUSTED_PROXY_CIDRS).
+#    Ne JAMAIS ajouter `trusted_proxies` ici sans mettre à jour la liste de l'API.
+#  - Les liens /p/<jeton>, /i/<jeton> et /ne-plus-ecrire/<jeton> portent un jeton dans l'URL : n'activez PAS de journal d'accès
+#    (`log`) sur app.vad-n.fr sans filtrer ces chemins (`log { format filter { request>uri replace } }`). Aucun journal n'est actif
+#    par défaut.
+
+app.vad-n.fr {
+	encode zstd gzip
+	# HSTS : le site n'est servi qu'en HTTPS (Let's Encrypt). Un an ; sans includeSubDomains : aucun autre sous-domaine de ce nom n'est géré ici.
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:3000
+}
+
+api.vad-n.fr {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	# Le flux SSE (/evenements/flux) ne doit jamais être mis en tampon :
+	# flush_interval -1 renvoie chaque trame immédiatement au client.
+	reverse_proxy api:3001 {
+		flush_interval -1
+	}
+}

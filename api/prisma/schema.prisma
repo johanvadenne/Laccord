@@ -1,0 +1,2354 @@
+// Laccord — schema Prisma (Slice 1 : authentification, groupes, invitations)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Un utilisateur, identifié uniquement par son e-mail (aucun mot de passe).
+model User {
+  id                 String    @id @default(uuid())
+  email              String    @unique
+  name               String?
+  createdAt          DateTime  @default(now())
+  /// Tranche 14 : les anciens cookies (identifiant d'utilisateur signe) ne sont acceptes que jusqu'a cette date (posee a la premiere conversion, remise a maintenant par « deconnecter partout »).
+  legacyCookiesUntil DateTime?
+  /// Tranche 15 (R-1335) : suppression demandee le ... (delai de 30 jours, annulable) ; null sinon.
+  deletionRequestedAt DateTime?
+  /// Tranche 15 : compte anonymise EN PLACE le ... (la ligne et ses cles etrangeres restent) ; null sinon.
+  deletedAt DateTime?
+
+  sessions           Session[]
+  preference         UserPreference?
+  emailChangeRequests EmailChangeRequest[]
+  knownDevices       KnownDevice[]
+  dataExports        DataExport[]
+  memberships        Membership[]
+  createdInvitations Invitation[]
+
+  notifications                Notification[]
+  notificationPreference       NotificationPreference?
+  groupNotificationPreferences GroupNotificationPreference[]
+
+  groupPins GroupPin[]
+
+  announcementViews         AnnouncementView[]
+  announcementConfirmations AnnouncementReadConfirmation[]
+  announcementsWritten      Announcement[]                 @relation("AnnouncementAuthor")
+  announcementsRetired      Announcement[]                 @relation("AnnouncementRetiredBy")
+  eventsOrganized           Event[]                        @relation("EventOrganizer")
+  eventsCreated             Event[]                        @relation("EventCreator")
+  eventResponses            EventResponse[]
+  pollsCreated              Poll[]                         @relation("PollCreator")
+  pollsClosed               Poll[]                         @relation("PollClosedBy")
+  pollParticipations        PollParticipation[]
+  pollAnswers               PollAnswer[]
+  publicLinksCreated        PublicLink[]                   @relation("PublicLinkCreator")
+  publicLinksDisabled       PublicLink[]                   @relation("PublicLinkDisabler")
+  externalInvitationsSent   ExternalInvitation[]           @relation("ExternalInvitationSender")
+
+  // Tranche 14 : relations inverses des clés étrangères *UserId (voir doc/integrite-referentielle.md).
+  voteFinalParticipations                VoteFinalParticipation[]            @relation("VoteFinalParticipation_userId")
+  voteFinalBallotsMasked                 VoteFinalBallot[]                   @relation("VoteFinalBallot_commentaireMasqueByUserId")
+  argumentReactionUsers                  ArgumentReaction[]                  @relation("ArgumentReaction_userId")
+  argumentReplyAuthorUsers               ArgumentReply[]                     @relation("ArgumentReply_authorUserId")
+  argumentAuthorUsers                    Argument[]                          @relation("Argument_authorUserId")
+  argumentMasqueByUsers                  Argument[]                          @relation("Argument_masqueByUserId")
+  choixAuthorUsers                       Choix[]                             @relation("Choix_authorUserId")
+  choixMasqueByUsers                     Choix[]                             @relation("Choix_masqueByUserId")
+  choixAvantageInconvenientReactionUsers ChoixAvantageInconvenientReaction[] @relation("ChoixAvantageInconvenientReaction_userId")
+  choixAvantageInconvenientAuthorUsers   ChoixAvantageInconvenient[]         @relation("ChoixAvantageInconvenient_authorUserId")
+  choixAvisRapideUsers                   ChoixAvisRapide[]                   @relation("ChoixAvisRapide_userId")
+  choixVoteUsers                         ChoixVote[]                         @relation("ChoixVote_userId")
+  compteRenduNoteAuthorUsers             CompteRenduNote[]                   @relation("CompteRenduNote_authorUserId")
+  compteRenduRetraitRetireByUsers        CompteRenduRetrait[]                @relation("CompteRenduRetrait_retireByUserId")
+  compteRenduSignalementAuthorUsers      CompteRenduSignalement[]            @relation("CompteRenduSignalement_authorUserId")
+  compteRenduSignalementRepondByUsers    CompteRenduSignalement[]            @relation("CompteRenduSignalement_repondByUserId")
+  compteRenduApprouveByUsers             CompteRendu[]                       @relation("CompteRendu_approuveByUserId")
+  moderationJournalEntryAuthorUsers      ModerationJournalEntry[]            @relation("ModerationJournalEntry_authorUserId")
+  pointAccordValidatedByUsers            PointAccord[]                       @relation("PointAccord_validatedByUserId")
+  problemeAvisUsers                      ProblemeAvis[]                      @relation("ProblemeAvis_userId")
+  problemeAuthorUsers                    Probleme[]                          @relation("Probleme_authorUserId")
+  problemeClosedByUsers                  Probleme[]                          @relation("Probleme_closedByUserId")
+  problemeMasqueByUsers                  Probleme[]                          @relation("Probleme_masqueByUserId")
+  projectClosedByUsers                   Project[]                           @relation("Project_closedByUserId")
+  projectCreatedByUsers                  Project[]                           @relation("Project_createdByUserId")
+  questionInterestUsers                  QuestionInterest[]                  @relation("QuestionInterest_userId")
+  questionResponseSupportUsers           QuestionResponseSupport[]           @relation("QuestionResponseSupport_userId")
+  questionResponseAuthorUsers            QuestionResponse[]                  @relation("QuestionResponse_authorUserId")
+  questionAuthorUsers                    Question[]                          @relation("Question_authorUserId")
+  questionClosedByUsers                  Question[]                          @relation("Question_closedByUserId")
+  questionMasqueByUsers                  Question[]                          @relation("Question_masqueByUserId")
+  responsableProposedByUsers             Responsable[]                       @relation("Responsable_proposedByUserId")
+  responsableUsers                       Responsable[]                       @relation("Responsable_userId")
+  sanctionAppliedByUsers                 Sanction[]                          @relation("Sanction_appliedByUserId")
+  sanctionContestationExamineByUsers     Sanction[]                          @relation("Sanction_contestationExamineByUserId")
+  sanctionUsers                          Sanction[]                          @relation("Sanction_userId")
+  signalementIdentiteReveleeByUsers      Signalement[]                       @relation("Signalement_identiteReveleeByUserId")
+  signalementReporterUsers               Signalement[]                       @relation("Signalement_reporterUserId")
+  signalementTraiteByUsers               Signalement[]                       @relation("Signalement_traiteByUserId")
+  solutionReplyAuthorUsers               SolutionReply[]                     @relation("SolutionReply_authorUserId")
+  solutionSupportUsers                   SolutionSupport[]                   @relation("SolutionSupport_userId")
+  solutionAuthorUsers                    Solution[]                          @relation("Solution_authorUserId")
+  sujetAvisUsers                         SujetAvis[]                         @relation("SujetAvis_userId")
+  sujetPseudonymeUsers                   SujetPseudonyme[]                   @relation("SujetPseudonyme_userId")
+  sujetSuiviUsers                        SujetSuivi[]                        @relation("SujetSuivi_userId")
+  sujetAuthorUsers                       Sujet[]                             @relation("Sujet_authorUserId")
+  tacheAideUsers                         TacheAide[]                         @relation("TacheAide_userId")
+  tacheBenevolesInscriptionUsers         TacheBenevolesInscription[]         @relation("TacheBenevolesInscription_userId")
+  tacheNouvelleAuthorUsers               TacheNouvelle[]                     @relation("TacheNouvelle_authorUserId")
+  tacheResponsableUsers                  TacheResponsable[]                  @relation("TacheResponsable_userId")
+  tacheCreatedByUsers                    Tache[]                             @relation("Tache_createdByUserId")
+  voteInteretUsers                       VoteInteret[]                       @relation("VoteInteret_userId")
+
+  @@index([deletionRequestedAt])
+  @@map("users")
+}
+
+/// Session cote serveur (tranche 14). Le cookie porte un jeton aleatoire de 256 bits ; seule son empreinte HMAC est stockee.
+/// `previousTokenHash` : le jeton precedent reste valable quelques minutes apres une rotation (requetes en vol, cookie perdu).
+model Session {
+  id                String    @id @default(uuid())
+  userId            String
+  tokenHash         String    @unique
+  previousTokenHash String?   @unique
+  /// Jeton courant déplacé lors d'une ré-émission (un autre onglet peut encore le porter) : valable comme `previousTokenHash`.
+  olderTokenHash    String?   @unique
+  rotatedAt         DateTime
+  createdAt         DateTime
+  lastSeenAt        DateTime
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  /// LOGIN (code / lien) ou LEGACY (conversion d'un ancien cookie : expiration courte, NON glissante).
+  origin            String    @default("LOGIN")
+  /// Libelle grossier derive de l'agent (« Firefox sur Windows ») : jamais l'agent brut, ni IP.
+  device            String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@index([revokedAt])
+  @@index([userId, createdAt])
+  @@map("sessions")
+}
+
+/// Une demande de connexion (code + lien), toujours stockée sous forme hachée.
+/// Un code et un lien d'une même demande sont interchangeables (R-111) ; créer une
+/// nouvelle demande marque explicitement consumedAt sur toute demande précédente
+/// non consommée pour le même e-mail (R-112), qu'elle ait été vérifiée par code
+/// ou par lien.
+model AuthRequest {
+  id              String    @id @default(uuid())
+  email           String
+  codeHash        String
+  linkTokenHash   String    @unique
+  expiresAt       DateTime
+  attempts        Int       @default(0)
+  consumedAt      DateTime?
+  invitationToken String?
+  createdAt       DateTime  @default(now())
+
+  // @@index([email]) retiré : préfixe strict de @@index([email, createdAt])
+  // ci-dessous, donc redondant (toute requête filtrant par email seul utilise
+  // déjà cet index composite).
+  @@index([email, createdAt])
+  @@map("auth_requests")
+}
+
+/// Tranche 5 (§14) : mode d'anonymat des contributions d'un groupe, hérité par
+/// défaut par chaque Sujet à sa création (modifiable par Sujet jusqu'à l'ouverture
+/// du débat, voir Sujet.anonymatMode).
+enum AnonymatMode {
+  NOMINATIF
+  ANONYME
+  MIXTE
+}
+
+model Group {
+  id                              String       @id @default(uuid())
+  name                            String
+  type                            String       @default("village")
+  anonymatMode                    AnonymatMode @default(NOMINATIF)
+  seuilMasquageAuto               Int          @default(3)
+  /// Tranche 9 (R-1020, R-1030, R-1043) : paramètres des annonces du groupe.
+  moderateursPeuventPublierUrgent Boolean      @default(false)
+  annonceLectureInformation       Boolean      @default(false)
+  annonceLectureImportant         Boolean      @default(true)
+  annonceLectureUrgent            Boolean      @default(true)
+  annonceDureeJours               Int          @default(14)
+  /// Tranche 11 (§8) : durée par défaut d'un sondage rapide (jours) et seuil (%) de suggestion de débat (R-1091).
+  sondageDureeJours               Int          @default(3)
+  sondageSeuilDebatPct            Int          @default(60)
+  /// Seuil minimal de repondants pour publier des resultats ANONYMES (3 a 50) ; fige dans chaque sondage a sa creation.
+  sondageSeuilAnonyme             Int          @default(5)
+  /// Tranche 15 (R-1242) : le groupe exige un nom et un prénom ; le nom par groupe (surnom compris) n'y est alors pas autorisé.
+  nomPrenomExiges                 Boolean      @default(false)
+  /// Tranche 15 (R-1725) : un administrateur a ferme la carte « Prochaines etapes » du createur.
+  etapesFermeesAt                 DateTime?
+  createdAt                       DateTime     @default(now())
+
+  memberships Membership[]
+  invitations Invitation[]
+  projects    Project[]
+
+  signalements      Signalement[]
+  sanctions         Sanction[]
+  moderationJournal ModerationJournalEntry[]
+
+  notifications                Notification[]
+  groupNotificationPreferences GroupNotificationPreference[]
+
+  groupPins GroupPin[]
+
+  announcements Announcement[]
+  events        Event[]
+  polls         Poll[]
+
+  publicLinks         PublicLink[]
+  externalInvitations ExternalInvitation[]
+
+  @@map("groups")
+}
+
+enum MembershipRole {
+  ADMINISTRATEUR
+  MODERATEUR
+  MEMBRE
+}
+
+enum MembershipStatus {
+  INVITE
+  EN_ATTENTE
+  ACTIF
+  SUSPENDU
+  PARTI
+}
+
+/// Une personne ne peut être membre qu'une seule fois d'un même groupe (R-02).
+model Membership {
+  id        String           @id @default(uuid())
+  userId    String
+  groupId   String
+  role      MembershipRole   @default(MEMBRE)
+  status    MembershipStatus @default(EN_ATTENTE)
+  /// Tranche 5 (R-1257) : distingue une exclusion (Membership.status = PARTI
+  /// posé par un administrateur en sanction) d'un départ volontaire — empêche
+  /// le retour par QR code/lien (seule une invitation nominative le permettrait,
+  /// non construite dans cette tranche, voir gan-harness/spec.md).
+  exclu     Boolean          @default(false)
+  /// Tranche 8 (états particuliers de l'accueil) : posé quand un administrateur
+  /// refuse une demande d'adhésion (le statut passe alors à PARTI, `exclu`
+  /// reste faux). `refusVuAt` : le demandeur a vu le message unique, le bloc
+  /// disparaît de son accueil.
+  refuseAt  DateTime?
+  refusVuAt DateTime?
+  /// Tranche 15 (R-1301) : nom choisi dans CE groupe (surnom compris) ; prioritaire sur le nom principal du compte.
+  displayName String?
+  createdAt DateTime         @default(now())
+
+  user  User  @relation(fields: [userId], references: [id])
+  group Group @relation(fields: [groupId], references: [id])
+
+  @@unique([userId, groupId])
+  @@index([groupId, status])
+  @@map("memberships")
+}
+
+/// Lien d'invitation à un groupe. Peut être désactivé (revokedAt) ou expirer (R-03).
+model Invitation {
+  id              String    @id @default(uuid())
+  groupId         String
+  token           String    @unique
+  expiresAt       DateTime?
+  revokedAt       DateTime?
+  createdByUserId String
+  createdAt       DateTime  @default(now())
+
+  group         Group @relation(fields: [groupId], references: [id])
+  createdByUser User  @relation(fields: [createdByUserId], references: [id])
+
+  @@index([createdByUserId])
+  @@index([groupId])
+  @@map("invitations")
+}
+
+// ---------------------------------------------------------------------------
+// Slice 2a : Projet, cycle de vie du Sujet (jusqu'à Débat), Argument, Question.
+// Voir gan-harness/spec.md pour le détail des règles (R-xx).
+// ---------------------------------------------------------------------------
+
+/// Tranche 8 (R-320 à R-322) : un projet clos est en lecture seule.
+enum ProjectStatus {
+  EN_COURS
+  CLOS
+}
+
+/// R-30 : un projet, créé par un administrateur ou modérateur. Toujours
+/// accessible à tout le groupe dans cette tranche (R-31/R-32 différées).
+model Project {
+  id              String        @id @default(uuid())
+  groupId         String
+  name            String
+  pourquoi        String?
+  quoi            String?
+  qui             String?
+  quand           String?
+  createdByUserId String
+  /// Tranche 8 : clôture. Invariant : `closedAt` est non nul si et seulement si `status = CLOS`.
+  status          ProjectStatus @default(EN_COURS)
+  closedAt        DateTime?
+  closedByUserId  String?
+  createdAt       DateTime      @default(now())
+
+  group         Group          @relation(fields: [groupId], references: [id])
+  sujets        Sujet[]
+  announcements Announcement[]
+  events        Event[]
+  polls         Poll[]
+
+  closedByUser User? @relation("Project_closedByUserId", fields: [closedByUserId], references: [id], onDelete: SetNull)
+
+  createdByUser User @relation("Project_createdByUserId", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([groupId, status])
+  @@index([closedByUserId])
+  @@index([createdByUserId])
+  @@map("projects")
+}
+
+/// Diagramme d'état complet (spec §8) ; seules les transitions jusqu'à Débat
+/// (et PasRetenu/Refusé) sont implémentées dans cette tranche. Le reste de
+/// l'énumération existe pour éviter de retoucher le schéma à chaque tranche.
+enum SujetStatus {
+  EN_ATTENTE_VALIDATION
+  PROPOSE
+  VOTE_INTERET
+  DEBAT
+  RELECTURE
+  VOTE_FINAL
+  VALIDE
+  REFUSE_AU_VOTE
+  REALISATION
+  TERMINE
+  PAS_RETENU
+  REFUSE
+}
+
+enum AvisValeur {
+  POUR
+  CONTRE
+  SANS_AVIS
+}
+
+enum VoteInteretValeur {
+  OUI
+  NON
+}
+
+enum ArgumentOrientation {
+  POUR
+  CONTRE
+}
+
+enum ArgumentReactionType {
+  D_ACCORD
+  PAS_D_ACCORD
+}
+
+/// R-640 (corrigé) : camp Pour/Contre du réacteur, figé au moment de la
+/// réaction (voir ArgumentReaction.camp) plutôt que recalculé depuis son
+/// SujetAvis courant, pour empêcher la manipulation rétroactive d'un point
+/// d'accord déjà validé par un changement d'avis ultérieur.
+enum ArgumentReactionCamp {
+  POUR
+  CONTRE
+}
+
+enum QuestionStatus {
+  OUVERTE
+  REPONDUE
+  SANS_REPONSE
+}
+
+model Sujet {
+  id                    String        @id @default(uuid())
+  projectId             String
+  groupId               String
+  title                 String
+  description           String
+  authorUserId          String
+  status                SujetStatus   @default(EN_ATTENTE_VALIDATION)
+  voteInteretOuvertAt   DateTime?
+  voteInteretDeadlineAt DateTime?
+  debatOuvertAt         DateTime?
+  debatDeadlineAt       DateTime?
+  refusMotif            String?
+  // Slice 4 : relecture du compte rendu, vote final, réalisation.
+  relectureDeadline     DateTime?
+  voteFinalOuvertAt     DateTime?
+  voteFinalDeadline     DateTime?
+  voteFinalProlongeAt   DateTime?
+  // Tranche 5 (§14) : hérité de Group.anonymatMode à la création, modifiable
+  // par un administrateur uniquement tant que le statut est EN_ATTENTE_VALIDATION
+  // ou PROPOSE, verrouillé dès VOTE_INTERET/DEBAT (voir sujetService.ts).
+  anonymatMode          AnonymatMode?
+  /// Passerelle sondage -> sujet : identifiant du sondage d'origine (cle d'idempotence, unique).
+  sourcePollId          String?       @unique
+  createdAt             DateTime      @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  avis         SujetAvis[]
+  votesInteret VoteInteret[]
+  arguments    Argument[]
+  questions    Question[]
+  suivis       SujetSuivi[]
+  problemes    Probleme[]
+  choix        Choix[]
+  sondages     Poll[]        @relation("PollDebatSujet")
+
+  compteRendu             CompteRendu?
+  votesFinauxLegacy       VoteFinalLegacy[]
+  voteFinalParticipations VoteFinalParticipation[]
+  voteFinalBallots        VoteFinalBallot[]
+  voteFinalSeal           VoteFinalSeal?
+  responsables            Responsable[]
+  taches                  Tache[]
+
+  pseudonymes   SujetPseudonyme[]
+  sanctions     Sanction[]
+  notifications Notification[]
+
+  authorUser User @relation("Sujet_authorUserId", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([projectId])
+  @@index([groupId, status])
+  @@index([authorUserId])
+  @@map("sujets")
+}
+
+/// R-630 à R-634 : avis général Pour/Contre/Sans avis, un par (sujet, utilisateur).
+model SujetAvis {
+  id           String     @id @default(uuid())
+  sujetId      String
+  userId       String
+  valeur       AvisValeur
+  firstGivenAt DateTime   @default(now())
+  updatedAt    DateTime   @default(now())
+
+  sujet Sujet @relation(fields: [sujetId], references: [id])
+
+  user User @relation("SujetAvis_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sujetId, userId])
+  @@index([userId])
+  @@map("sujet_avis")
+}
+
+/// Vote d'intérêt « Faut-il en discuter ? », un par (sujet, utilisateur), modifiable (R-612).
+model VoteInteret {
+  id        String            @id @default(uuid())
+  sujetId   String
+  userId    String
+  valeur    VoteInteretValeur
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @default(now())
+
+  sujet Sujet @relation(fields: [sujetId], references: [id])
+
+  user User @relation("VoteInteret_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sujetId, userId])
+  @@index([userId])
+  @@map("votes_interet")
+}
+
+/// R-620/621/656-659 : élément le plus léger du débat, orientation Pour/Contre.
+model Argument {
+  id                   String              @id @default(uuid())
+  sujetId              String
+  authorUserId         String
+  orientation          ArgumentOrientation
+  text                 String?
+  detail               String?
+  linkedFromArgumentId String?
+  withdrawnAt          DateTime?
+  withdrawnTextCleared Boolean             @default(false)
+  // Tranche 5 (§14/§15) : publication anonyme (pseudonyme stable par Sujet,
+  // voir SujetPseudonyme) et masquage suite à signalement.
+  estAnonyme           Boolean             @default(false)
+  masqueAt             DateTime?
+  masqueMotif          String?
+  masqueAutomatique    Boolean             @default(false)
+  masqueByUserId       String?
+  createdAt            DateTime            @default(now())
+
+  sujet Sujet @relation(fields: [sujetId], references: [id])
+
+  // R-658 : auto-référence vers l'argument original précisé par celui-ci.
+  // onDelete SetNull : un argument précisé est nécessairement verrouillé
+  // (preciseArgument l'exige), donc jamais supprimé par le chemin de retrait
+  // (R-659 ne supprime qu'un argument non verrouillé) ; SetNull reste le
+  // choix le plus sûr si cet invariant venait à changer, pour ne jamais
+  // bloquer une suppression sur cette seule contrainte.
+  linkedFromArgument Argument?  @relation("ArgumentPrecision", fields: [linkedFromArgumentId], references: [id], onDelete: SetNull)
+  precisions         Argument[] @relation("ArgumentPrecision")
+
+  reactions   ArgumentReaction[]
+  replies     ArgumentReply[]
+  pointAccord PointAccord?
+
+  authorUser User @relation("Argument_authorUserId", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  masqueByUser User? @relation("Argument_masqueByUserId", fields: [masqueByUserId], references: [id], onDelete: SetNull)
+
+  @@index([sujetId, orientation])
+  @@index([linkedFromArgumentId])
+  @@index([authorUserId])
+  @@index([masqueByUserId])
+  @@map("arguments")
+}
+
+/// R-652/653/654 : réactions binaires, une par (argument, utilisateur).
+model ArgumentReaction {
+  id         String                @id @default(uuid())
+  argumentId String
+  userId     String
+  type       ArgumentReactionType
+  /// R-640 (corrigé) : camp Pour/Contre du réacteur au moment où la réaction
+  /// a été créée (null si le réacteur n'avait alors donné aucun avis
+  /// Pour/Contre sur le sujet — "Sans avis" ou pas d'avis du tout — ce qui
+  /// l'exclut des deux camps, comme déjà prévu). Jamais recalculé ensuite :
+  /// un changement d'avis ultérieur ne doit pas faire basculer rétroactivement
+  /// une réaction déjà posée d'un camp à l'autre (sinon un point d'accord
+  /// validé sur cette base pourrait être manipulé après coup).
+  camp       ArgumentReactionCamp?
+  createdAt  DateTime              @default(now())
+
+  argument Argument @relation(fields: [argumentId], references: [id])
+
+  user User @relation("ArgumentReaction_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([argumentId, userId])
+  @@index([userId])
+  @@map("argument_reactions")
+}
+
+/// R-655 : réponse à un argument, un seul niveau (pas de réaction/réponse dessus).
+model ArgumentReply {
+  id           String   @id @default(uuid())
+  argumentId   String
+  authorUserId String
+  text         String
+  createdAt    DateTime @default(now())
+
+  argument Argument @relation(fields: [argumentId], references: [id])
+
+  authorUser User @relation("ArgumentReply_authorUserId", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([argumentId])
+  @@index([authorUserId])
+  @@map("argument_replies")
+}
+
+/// R-700/722/727 : Question, réponses, clôture par réponse retenue ou par seuil de soutien.
+model Question {
+  id                 String         @id @default(uuid())
+  sujetId            String
+  authorUserId       String
+  title              String
+  detail             String?
+  status             QuestionStatus @default(OUVERTE)
+  retainedResponseId String?
+  closedAt           DateTime?
+  closedByUserId     String?
+  closureComment     String?
+  // Tranche 5 (§14/§15) : voir Argument.estAnonyme/masque*.
+  estAnonyme         Boolean        @default(false)
+  masqueAt           DateTime?
+  masqueMotif        String?
+  masqueAutomatique  Boolean        @default(false)
+  masqueByUserId     String?
+  createdAt          DateTime       @default(now())
+
+  sujet Sujet @relation(fields: [sujetId], references: [id])
+
+  interests QuestionInterest[]
+  responses QuestionResponse[]
+
+  authorUser User @relation("Question_authorUserId", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  closedByUser User? @relation("Question_closedByUserId", fields: [closedByUserId], references: [id], onDelete: SetNull)
+
+  masqueByUser User? @relation("Question_masqueByUserId", fields: [masqueByUserId], references: [id], onDelete: SetNull)
+
+  @@index([sujetId])
+  @@index([authorUserId])
+  @@index([closedByUserId])
+  @@index([masqueByUserId])
+  @@map("questions")
+}
+
+/// R-713/720 : « Je me pose aussi la question », un par (question, utilisateur).
+model QuestionInterest {
+  id         String   @id @default(uuid())
+  questionId String
+  userId     String
+  createdAt  DateTime @default(now())
+
+  question Question @relation(fields: [questionId], references: [id])
+
+  user User @relation("QuestionInterest_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, userId])
+  @@index([userId])
+  @@map("question_interests")
+}
+
+/// R-722 : une réponse à une Question (texte uniquement dans cette tranche).
+model QuestionResponse {
+  id           String   @id @default(uuid())
+  questionId   String
+  authorUserId String
+  text         String
+  createdAt    DateTime @default(now())
+
+  question Question                  @relation(fields: [questionId], references: [id])
+  supports QuestionResponseSupport[]
+
+  authorUser User @relation("QuestionResponse_authorUserId", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([questionId])
+  @@index([authorUserId])
+  @@map("question_responses")
+}
+
+/// R-723/724 : « Cette réponse m'aide », un par (réponse, utilisateur).
+model QuestionResponseSupport {
+  id         String   @id @default(uuid())
+  responseId String
+  userId     String
+  createdAt  DateTime @default(now())
+
+  response QuestionResponse @relation(fields: [responseId], references: [id])
+
+  user User @relation("QuestionResponseSupport_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([responseId, userId])
+  @@index([userId])
+  @@map("question_response_supports")
+}
+
+/// R-671/672 : suivi implicite d'un sujet dès qu'on y participe (base pour une
+/// future tranche notifications ; pas d'UI de notification construite ici).
+model SujetSuivi {
+  id        String   @id @default(uuid())
+  sujetId   String
+  userId    String
+  createdAt DateTime @default(now())
+
+  sujet Sujet @relation(fields: [sujetId], references: [id])
+
+  user User @relation("SujetSuivi_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sujetId, userId])
+  @@index([userId])
+  @@map("sujet_suivis")
+}
+
+// ---------------------------------------------------------------------------
+// Slice 3 : Problème à résoudre, Choix à faire, Points d'accord.
+// Voir gan-harness/spec.md pour le détail des règles (R-xx).
+// ---------------------------------------------------------------------------
+
+enum ProblemeStatus {
+  OUVERT
+  RESOLU
+  NON_RESOLU
+}
+
+enum ProblemeAvisValeur {
+  OUI
+  NON
+  JE_NE_SAIS_PAS
+}
+
+/// §9.1 : un problème signalé pendant le débat, résolu par une Solution soutenue.
+model Probleme {
+  id                 String         @id @default(uuid())
+  sujetId            String
+  authorUserId       String
+  title              String
+  detail             String?
+  status             ProblemeStatus @default(OUVERT)
+  retainedSolutionId String?
+  closedAt           DateTime?
+  closedByUserId     String?
+  closureComment     String?
+  // Tranche 5 (§14/§15) : voir Argument.estAnonyme/masque*.
+  estAnonyme         Boolean        @default(false)
+  masqueAt           DateTime?
+  masqueMotif        String?
+  masqueAutomatique  Boolean        @default(false)
+  masqueByUserId     String?
+  createdAt          DateTime       @default(now())
+
+  sujet Sujet @relation(fields: [sujetId], references: [id])
+
+  avis      ProblemeAvis[]
+  solutions Solution[]
+
+  authorUser User @relation("Probleme_authorUserId", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  closedByUser User? @relation("Probleme_closedByUserId", fields: [closedByUserId], references: [id], onDelete: SetNull)
+
+  masqueByUser User? @relation("Probleme_masqueByUserId", fields: [masqueByUserId], references: [id], onDelete: SetNull)
+
+  @@index([sujetId])
+  @@index([authorUserId])
+  @@index([closedByUserId])
+  @@index([masqueByUserId])
+  @@map("problemes")
+}
+
+/// R-710 à R-713 : « Est-ce un vrai problème selon vous ? », facultatif, modifiable.
+model ProblemeAvis {
+  id           String             @id @default(uuid())
+  problemeId   String
+  userId       String
+  valeur       ProblemeAvisValeur
+  firstGivenAt DateTime           @default(now())
+  updatedAt    DateTime           @default(now())
+
+  probleme Probleme @relation(fields: [problemeId], references: [id])
+
+  user User @relation("ProblemeAvis_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([problemeId, userId])
+  @@index([userId])
+  @@map("probleme_avis")
+}
+
+/// R-740 : une solution proposée pour un Problème ; `parentSolutionId` pointe
+/// vers la solution originale si celle-ci est une amélioration (R-745/746) —
+/// clé étrangère déclarée dès cette première migration (contrairement à
+/// `Argument.linkedFromArgumentId` en tranche 2a, corrigé seulement après coup).
+model Solution {
+  id               String   @id @default(uuid())
+  problemeId       String
+  authorUserId     String
+  title            String
+  detail           String?
+  parentSolutionId String?
+  createdAt        DateTime @default(now())
+
+  probleme Probleme @relation(fields: [problemeId], references: [id])
+
+  parentSolution Solution?  @relation("SolutionImprovement", fields: [parentSolutionId], references: [id], onDelete: SetNull)
+  improvements   Solution[] @relation("SolutionImprovement")
+
+  supports SolutionSupport[]
+  replies  SolutionReply[]
+
+  authorUser User @relation("Solution_authorUserId", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([problemeId])
+  @@index([parentSolutionId])
+  @@index([authorUserId])
+  @@map("solutions")
+}
+
+/// R-741 : « Me convient », un soutien par membre et par solution.
+model SolutionSupport {
+  id         String   @id @default(uuid())
+  solutionId String
+  userId     String
+  createdAt  DateTime @default(now())
+
+  solution Solution @relation(fields: [solutionId], references: [id])
+
+  user User @relation("SolutionSupport_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([solutionId, userId])
+  @@index([userId])
+  @@map("solution_supports")
+}
+
+/// R-744 : réponse à une solution, un seul niveau (comme ArgumentReply).
+model SolutionReply {
+  id           String   @id @default(uuid())
+  solutionId   String
+  authorUserId String
+  text         String
+  createdAt    DateTime @default(now())
+
+  solution Solution @relation(fields: [solutionId], references: [id])
+
+  authorUser User @relation("SolutionReply_authorUserId", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([solutionId])
+  @@index([authorUserId])
+  @@map("solution_replies")
+}
+
+enum ChoixStatus {
+  DISCUSSION
+  VOTE
+  OPTION_RETENUE
+  NON_DETERMINE
+}
+
+enum ChoixAvantageInconvenientType {
+  AVANTAGE
+  INCONVENIENT
+}
+
+enum ChoixReactionType {
+  D_ACCORD
+  PAS_D_ACCORD
+}
+
+/// §9.1/§10 : un choix à 2-4 options, débattu puis voté (vote simple ou par
+/// approbation selon le nombre d'options). `retainedOptionId` n'est pas listé
+/// explicitement dans le modèle de données de gan-harness/spec.md mais est
+/// nécessaire pour stocker l'issue "Option retenue" décrite dans les règles —
+/// ajout minimal et documenté.
+model Choix {
+  id                String      @id @default(uuid())
+  sujetId           String
+  authorUserId      String
+  title             String
+  detail            String?
+  status            ChoixStatus @default(DISCUSSION)
+  voteDebutAt       DateTime
+  voteDeadlineAt    DateTime?
+  retainedOptionId  String?
+  closedAt          DateTime?
+  // Tranche 5 (§14/§15) : voir Argument.estAnonyme/masque*.
+  estAnonyme        Boolean     @default(false)
+  masqueAt          DateTime?
+  masqueMotif       String?
+  masqueAutomatique Boolean     @default(false)
+  masqueByUserId    String?
+  createdAt         DateTime    @default(now())
+
+  sujet Sujet @relation(fields: [sujetId], references: [id])
+
+  options    ChoixOption[]
+  avisRapide ChoixAvisRapide[]
+  votes      ChoixVote[]
+
+  authorUser User @relation("Choix_authorUserId", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  masqueByUser User? @relation("Choix_masqueByUserId", fields: [masqueByUserId], references: [id], onDelete: SetNull)
+
+  @@index([sujetId])
+  @@index([authorUserId])
+  @@index([masqueByUserId])
+  @@map("choix")
+}
+
+/// 2 à 4 options par Choix (validation applicative dans le service).
+model ChoixOption {
+  id        String   @id @default(uuid())
+  choixId   String
+  label     String
+  ordre     Int
+  createdAt DateTime @default(now())
+
+  choix Choix @relation(fields: [choixId], references: [id])
+
+  avantagesInconvenients ChoixAvantageInconvenient[]
+  voteOptions            ChoixVoteOption[]
+  avisRapideChoices      ChoixAvisRapide[]
+
+  @@index([choixId])
+  @@map("choix_options")
+}
+
+/// R-752 à R-755 : avantage/inconvénient par option, réagi comme un Argument.
+model ChoixAvantageInconvenient {
+  id            String                        @id @default(uuid())
+  choixOptionId String
+  authorUserId  String
+  type          ChoixAvantageInconvenientType
+  text          String
+  createdAt     DateTime                      @default(now())
+
+  option ChoixOption @relation(fields: [choixOptionId], references: [id])
+
+  reactions ChoixAvantageInconvenientReaction[]
+
+  authorUser User @relation("ChoixAvantageInconvenient_authorUserId", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([choixOptionId, type])
+  @@index([authorUserId])
+  @@map("choix_avantages_inconvenients")
+}
+
+/// Réaction D'accord/Pas d'accord sur un avantage/inconvénient, une par (item, utilisateur).
+model ChoixAvantageInconvenientReaction {
+  id        String            @id @default(uuid())
+  itemId    String
+  userId    String
+  type      ChoixReactionType
+  createdAt DateTime          @default(now())
+
+  item ChoixAvantageInconvenient @relation(fields: [itemId], references: [id])
+
+  user User @relation("ChoixAvantageInconvenientReaction_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, userId])
+  @@index([userId])
+  @@map("choix_ai_reactions")
+}
+
+/// R-756b (contexte) : « Pour l'instant, vous penchez pour… », facultatif, modifiable.
+/// Exactement un de `optionId`/`jeNeSaisPas` doit être renseigné (validation applicative).
+model ChoixAvisRapide {
+  id           String   @id @default(uuid())
+  choixId      String
+  userId       String
+  optionId     String?
+  jeNeSaisPas  Boolean  @default(false)
+  firstGivenAt DateTime @default(now())
+  updatedAt    DateTime @default(now())
+
+  choix  Choix        @relation(fields: [choixId], references: [id])
+  option ChoixOption? @relation(fields: [optionId], references: [id])
+
+  user User @relation("ChoixAvisRapide_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([choixId, userId])
+  @@index([userId])
+  @@index([optionId])
+  @@map("choix_avis_rapide")
+}
+
+/// Un vote par (choix, utilisateur), modifiable jusqu'à l'échéance (R-758).
+model ChoixVote {
+  id              String   @id @default(uuid())
+  choixId         String
+  userId          String
+  lesDeuxConvient Boolean  @default(false)
+  aucuneConvient  Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now())
+
+  choix   Choix             @relation(fields: [choixId], references: [id])
+  options ChoixVoteOption[]
+
+  user User @relation("ChoixVote_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([choixId, userId])
+  @@index([userId])
+  @@map("choix_votes")
+}
+
+/// Options cochées pour un vote (au plus une en vote simple, 0..N en approbation).
+model ChoixVoteOption {
+  id        String   @id @default(uuid())
+  voteId    String
+  optionId  String
+  createdAt DateTime @default(now())
+
+  vote   ChoixVote   @relation(fields: [voteId], references: [id])
+  option ChoixOption @relation(fields: [optionId], references: [id])
+
+  @@unique([voteId, optionId])
+  @@index([optionId])
+  @@map("choix_vote_options")
+}
+
+enum PointAccordStatut {
+  EN_COURS
+  VALIDE
+}
+
+/// §9.3 : point d'accord sur un Argument existant (tranche 2a) — table séparée
+/// pour ne pas alourdir Argument d'un enum rarement rempli (gan-harness/spec.md).
+/// Les champs `snapshot*` figent les compteurs au moment de la validation
+/// (R-645, dernier point) : une fois Validé, l'affichage ne doit plus changer
+/// même si de nouvelles réactions arrivent sur l'Argument.
+model PointAccord {
+  id                       String            @id @default(uuid())
+  argumentId               String            @unique
+  statut                   PointAccordStatut @default(EN_COURS)
+  validatedAt              DateTime?
+  validatedByUserId        String?
+  snapshotPourDAccord      Int?
+  snapshotPourPasDAccord   Int?
+  snapshotContreDAccord    Int?
+  snapshotContrePasDAccord Int?
+  createdAt                DateTime          @default(now())
+
+  argument Argument @relation(fields: [argumentId], references: [id])
+
+  validatedByUser User? @relation("PointAccord_validatedByUserId", fields: [validatedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([validatedByUserId])
+  @@map("points_accord")
+}
+
+// ---------------------------------------------------------------------------
+// Slice 4 : Relecture, compte rendu, vote final, réalisation.
+// Voir gan-harness/spec.md pour le détail des règles (R-xx).
+// ---------------------------------------------------------------------------
+
+enum CompteRenduStatut {
+  BROUILLON
+  EN_RELECTURE
+  APPROUVE
+}
+
+enum CompteRenduNoteType {
+  INTRODUCTION
+  CONCLUSION
+  NOTE
+}
+
+enum CompteRenduSignalementMotif {
+  ERREUR
+  OUBLI
+  REFORMULATION
+  AUTRE
+}
+
+enum CompteRenduSignalementReponseStatut {
+  EN_ATTENTE
+  CORRIGE
+  NON_CORRIGE
+}
+
+/// §8/§11 : vue figée du débat, générée à la clôture à partir des données déjà
+/// persistées (Arguments, Questions, Problèmes, Choix, Points d'accord,
+/// SujetAvis) — jamais une nouvelle source de vérité. `contenuOrigine` n'est
+/// plus jamais modifié après la clôture (R-800/801) ; `contenuActuel` reçoit
+/// les notes/retraits appliqués pendant la relecture, puis les deux reçoivent
+/// le résultat du vote final (`resultatVote`) une fois celui-ci clos.
+model CompteRendu {
+  id                String            @id @default(uuid())
+  sujetId           String            @unique
+  statut            CompteRenduStatut @default(BROUILLON)
+  contenuOrigine    Json
+  contenuActuel     Json
+  relectureDeadline DateTime?
+  approuveAt        DateTime?
+  approuveByUserId  String?
+  createdAt         DateTime          @default(now())
+
+  sujet Sujet @relation(fields: [sujetId], references: [id])
+
+  notes        CompteRenduNote[]
+  retraits     CompteRenduRetrait[]
+  signalements CompteRenduSignalement[]
+
+  approuveByUser User? @relation("CompteRendu_approuveByUserId", fields: [approuveByUserId], references: [id], onDelete: SetNull)
+
+  @@index([approuveByUserId])
+  @@map("comptes_rendus")
+}
+
+/// R-830 (a contrario) : note signée ajoutée par un administrateur (introduction, conclusion, ou note libre).
+model CompteRenduNote {
+  id            String              @id @default(uuid())
+  compteRenduId String
+  type          CompteRenduNoteType
+  text          String
+  authorUserId  String
+  createdAt     DateTime            @default(now())
+
+  compteRendu CompteRendu @relation(fields: [compteRenduId], references: [id])
+
+  authorUser User @relation("CompteRenduNote_authorUserId", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([compteRenduId])
+  @@index([authorUserId])
+  @@map("compte_rendu_notes")
+}
+
+/// R-830/831 : retrait d'une ligne générée, non protégée ; journal minimal
+/// (auteur, date), ne supprime jamais la donnée source. Une même ligne ne
+/// peut être retirée qu'une fois (contrainte d'unicité, le service traite un
+/// second retrait comme un no-op plutôt que comme une erreur).
+model CompteRenduRetrait {
+  id             String   @id @default(uuid())
+  compteRenduId  String
+  sectionCle     String
+  ligneCle       String
+  retireByUserId String
+  retireAt       DateTime
+  createdAt      DateTime @default(now())
+
+  compteRendu CompteRendu @relation(fields: [compteRenduId], references: [id])
+
+  retireByUser User @relation("CompteRenduRetrait_retireByUserId", fields: [retireByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([compteRenduId, sectionCle, ligneCle])
+  @@index([retireByUserId])
+  @@map("compte_rendu_retraits")
+}
+
+/// R-840/841/842 : signalement d'un membre sur une section, avec réponse de l'administrateur.
+model CompteRenduSignalement {
+  id             String                              @id @default(uuid())
+  compteRenduId  String
+  sectionCle     String
+  authorUserId   String
+  motif          CompteRenduSignalementMotif
+  commentaire    String
+  reponseAdmin   String?
+  reponseStatut  CompteRenduSignalementReponseStatut @default(EN_ATTENTE)
+  repondByUserId String?
+  createdAt      DateTime                            @default(now())
+
+  compteRendu CompteRendu @relation(fields: [compteRenduId], references: [id])
+
+  authorUser User @relation("CompteRenduSignalement_authorUserId", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  repondByUser User? @relation("CompteRenduSignalement_repondByUserId", fields: [repondByUserId], references: [id], onDelete: SetNull)
+
+  @@index([compteRenduId])
+  @@index([authorUserId])
+  @@index([repondByUserId])
+  @@map("compte_rendu_signalements")
+}
+
+enum VoteFinalValeur {
+  POUR
+  CONTRE
+  ABSTENTION
+}
+
+/// §10 : ANCIENNE table du vote final (userId + valeur dans la meme ligne). GELEE depuis la tranche 14 : aucune ecriture
+/// possible (trigger), videe au demarrage de l'API par la conversion (voteFinalLegacy) ; sera supprimee par une migration
+/// ulterieure, une fois vide partout. Ne plus jamais l'utiliser.
+model VoteFinalLegacy {
+  id                        String          @id @default(uuid())
+  sujetId                   String
+  userId                    String
+  valeur                    VoteFinalValeur
+  commentaire               String?
+  createdAt                 DateTime        @default(now())
+  updatedAt                 DateTime        @default(now())
+  commentaireMasqueAt       DateTime?
+  commentaireMasqueMotif    String?
+  commentaireMasqueByUserId String?
+
+  sujet Sujet @relation(fields: [sujetId], references: [id])
+
+  @@unique([sujetId, userId])
+  @@map("votes_finaux")
+}
+
+/// Vote final SECRET (tranche 14, domain/voteSecret.ts) : la PARTICIPATION dit seulement QUI a vote (jamais quoi), sans aucun
+/// horodatage. Pendant le vote, le choix (valeur + commentaire) n'existe que chiffre dans `envelope` ; NULL apres le scellement.
+model VoteFinalParticipation {
+  id       String  @id @default(uuid())
+  sujetId  String
+  userId   String
+  envelope String?
+
+  sujet Sujet @relation(fields: [sujetId], references: [id])
+  user  User  @relation("VoteFinalParticipation_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sujetId, userId])
+  @@index([userId])
+  @@map("vote_final_participations")
+}
+
+/// Bulletin du vote final, ecrit UNIQUEMENT par le scellement : AUCUNE cle vers la personne, identifiant aleatoire, AUCUN horodatage
+/// de saisie. Seul le masquage d'un commentaire par un administrateur modifie une ligne (colonnes commentaireMasque*).
+model VoteFinalBallot {
+  id                        String          @id @default(uuid())
+  sujetId                   String
+  valeur                    VoteFinalValeur
+  commentaire               String?
+  commentaireMasqueAt       DateTime?
+  commentaireMasqueMotif    String?
+  commentaireMasqueByUserId String?
+
+  sujet                   Sujet @relation(fields: [sujetId], references: [id])
+  commentaireMasqueByUser User? @relation("VoteFinalBallot_commentaireMasqueByUserId", fields: [commentaireMasqueByUserId], references: [id], onDelete: SetNull)
+
+  @@index([sujetId])
+  @@index([commentaireMasqueByUserId])
+  @@map("vote_final_ballots")
+}
+
+/// Sceau du vote final : pose une fois, a la cloture, dans la transaction de scellement. Agregats uniquement (aucun lien personne).
+model VoteFinalSeal {
+  sujetId          String   @id
+  sealedAt         DateTime
+  participantCount Int
+  pour             Int
+  contre           Int
+  abstention       Int
+  /// Evolution des avis (R-930) : personnes ayant donne un avis initial ET vote, et parmi elles les « Pour » avant / apres.
+  qualifiedCount   Int
+  avantPourCount   Int
+  apresPourCount   Int
+
+  sujet Sujet @relation(fields: [sujetId], references: [id])
+
+  @@map("vote_final_seals")
+}
+
+enum ResponsableStatut {
+  PROPOSE
+  ACCEPTE
+  REFUSE
+}
+
+/// §12 : désignation d'un responsable, acceptation requise ; un refus laisse
+/// la place à une nouvelle désignation (pas de notification automatique construite).
+model Responsable {
+  id               String            @id @default(uuid())
+  sujetId          String
+  userId           String
+  statut           ResponsableStatut @default(PROPOSE)
+  proposedByUserId String
+  createdAt        DateTime          @default(now())
+  respondedAt      DateTime?
+
+  sujet Sujet @relation(fields: [sujetId], references: [id])
+
+  proposedByUser User @relation("Responsable_proposedByUserId", fields: [proposedByUserId], references: [id], onDelete: Restrict)
+
+  user User @relation("Responsable_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sujetId, userId])
+  /// Tranche 8 : l'accueil cherche les désignations en attente d'un utilisateur.
+  @@index([userId, statut])
+  @@index([proposedByUserId])
+  @@map("responsables")
+}
+
+enum TacheType {
+  SIMPLE
+  LIEU
+  BENEVOLES
+}
+
+enum TacheStatut {
+  A_FAIRE
+  EN_COURS
+  FAIT
+}
+
+/// R-100/101 : tâche rattachée à un sujet validé ; type Simple par défaut, Lieu et Bénévoles disponibles (MVP, doc/taches-typees.md v0.1).
+model Tache {
+  id              String      @id @default(uuid())
+  sujetId         String
+  titre           String
+  type            TacheType   @default(SIMPLE)
+  description     String?
+  statut          TacheStatut @default(A_FAIRE)
+  echeance        DateTime?
+  chercheDeLAide  Boolean     @default(false)
+  createdByUserId String
+  createdAt       DateTime    @default(now())
+
+  sujet Sujet @relation(fields: [sujetId], references: [id])
+
+  responsables TacheResponsable[]
+  aides        TacheAide[]
+  lieu         TacheLieu?
+  creneaux     TacheBenevolesCreneau[]
+  nouvelles    TacheNouvelle[]
+
+  createdByUser User @relation("Tache_createdByUserId", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([sujetId])
+  @@index([createdByUserId])
+  @@map("taches")
+}
+
+enum TacheAideStatut {
+  PROPOSE
+  ACCEPTE
+  DECLINE
+}
+
+/// Le créateur/responsable initial, et les co-responsables acceptés via « Je peux aider ».
+model TacheResponsable {
+  id               String   @id @default(uuid())
+  tacheId          String
+  userId           String
+  estCoResponsable Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  tache Tache @relation(fields: [tacheId], references: [id])
+
+  user User @relation("TacheResponsable_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tacheId, userId])
+  @@index([userId])
+  @@map("tache_responsables")
+}
+
+/// R-102 : « Je peux aider » -> PROPOSE, accepté (devient co-responsable) ou décliné par le(s) responsable(s) de la tâche.
+model TacheAide {
+  id          String          @id @default(uuid())
+  tacheId     String
+  userId      String
+  statut      TacheAideStatut @default(PROPOSE)
+  createdAt   DateTime        @default(now())
+  respondedAt DateTime?
+
+  tache Tache @relation(fields: [tacheId], references: [id])
+
+  user User @relation("TacheAide_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tacheId, userId])
+  @@index([userId])
+  @@map("tache_aides")
+}
+
+enum TacheLieuNiveau {
+  PAYS
+  REGION
+  DEPARTEMENT
+  VILLE
+  ADRESSE
+}
+
+/// Une seule proposition de lieu par tâche ; texte libre, pas d'autocomplétion d'adresse (hors périmètre).
+model TacheLieu {
+  id         String          @id @default(uuid())
+  tacheId    String          @unique
+  niveau     TacheLieuNiveau
+  lieuTexte  String
+  nomLieu    String?
+  precisions String?
+
+  tache Tache @relation(fields: [tacheId], references: [id])
+
+  @@map("tache_lieux")
+}
+
+/// Un créneau pour une tâche de type Bénévoles ; une inscription = une personne par défaut (voir `quantite`, choix documenté dans realisationLifecycle.ts).
+model TacheBenevolesCreneau {
+  id                String   @id @default(uuid())
+  tacheId           String
+  debut             DateTime
+  fin               DateTime
+  placesDisponibles Int
+
+  tache Tache @relation(fields: [tacheId], references: [id])
+
+  inscriptions TacheBenevolesInscription[]
+
+  @@index([tacheId])
+  @@map("tache_benevoles_creneaux")
+}
+
+/// Inscription à un créneau ; `quantite` permet de représenter « j'apporte N personnes ». Unique par (créneau, utilisateur) : on modifie sa quantité plutôt que de s'inscrire plusieurs fois.
+model TacheBenevolesInscription {
+  id        String   @id @default(uuid())
+  creneauId String
+  userId    String
+  quantite  Int      @default(1)
+  createdAt DateTime @default(now())
+
+  creneau TacheBenevolesCreneau @relation(fields: [creneauId], references: [id])
+
+  user User @relation("TacheBenevolesInscription_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([creneauId, userId])
+  @@index([userId])
+  @@map("tache_benevoles_inscriptions")
+}
+
+/// Fil de mise à jour d'une tâche, texte uniquement (pas de pièce jointe/photo, hors périmètre).
+model TacheNouvelle {
+  id           String   @id @default(uuid())
+  tacheId      String
+  authorUserId String
+  texte        String
+  createdAt    DateTime @default(now())
+
+  tache Tache @relation(fields: [tacheId], references: [id])
+
+  authorUser User @relation("TacheNouvelle_authorUserId", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([tacheId])
+  @@index([authorUserId])
+  @@map("tache_nouvelles")
+}
+
+// ---------------------------------------------------------------------------
+// Slice 5 : Modération et anonymat.
+// Voir gan-harness/spec.md pour le détail des règles (R-xx).
+// ---------------------------------------------------------------------------
+
+/// R-120/§14 : pseudonyme stable d'un utilisateur sur un Sujet donné (« Membre N »),
+/// attribué au premier besoin (première contribution anonyme de cet utilisateur
+/// sur ce sujet). `numero` est incrémental par sujet ; la double contrainte
+/// d'unicité ci-dessous protège à la fois contre un double pseudonyme pour le
+/// même utilisateur et contre deux utilisateurs recevant le même numéro en cas
+/// d'attribution concurrente (voir moderationService.ts, retry sur conflit).
+model SujetPseudonyme {
+  id        String   @id @default(uuid())
+  sujetId   String
+  userId    String
+  numero    Int
+  createdAt DateTime @default(now())
+
+  sujet Sujet @relation(fields: [sujetId], references: [id])
+
+  user User @relation("SujetPseudonyme_userId", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sujetId, userId])
+  @@unique([sujetId, numero])
+  @@index([userId])
+  @@map("sujet_pseudonymes")
+}
+
+enum SignalementContentType {
+  ARGUMENT
+  QUESTION
+  PROBLEME
+  CHOIX
+}
+
+enum SignalementMotif {
+  INSULTE
+  HORS_SUJET
+  INFO_FAUSSE
+  DONNEES_PERSO
+  AUTRE
+}
+
+enum SignalementStatut {
+  EN_ATTENTE
+  TRAITE
+}
+
+enum SignalementAction {
+  MASQUE
+  RETABLI
+  IGNORE
+}
+
+/// R-130/R-1250 à R-1252 : signalement d'un des 4 contenus "racine" d'un débat.
+/// `groupId` est dénormalisé (utile pour lister tous les signalements d'un
+/// groupe sans remonter par le contenu). Un membre ne signale qu'une fois le
+/// même contenu (contrainte d'unicité ci-dessous, protège aussi contre la
+/// double exécution concurrente du masquage automatique : voir
+/// moderationService.ts).
+model Signalement {
+  id                      String                 @id @default(uuid())
+  contentType             SignalementContentType
+  contentId               String
+  groupId                 String
+  reporterUserId          String
+  motif                   SignalementMotif
+  commentaire             String?
+  createdAt               DateTime               @default(now())
+  statut                  SignalementStatut      @default(EN_ATTENTE)
+  traiteAt                DateTime?
+  traiteByUserId          String?
+  actionPrise             SignalementAction?
+  identiteReveleeAt       DateTime?
+  identiteReveleeByUserId String?
+
+  group Group @relation(fields: [groupId], references: [id])
+
+  identiteReveleeByUser User? @relation("Signalement_identiteReveleeByUserId", fields: [identiteReveleeByUserId], references: [id], onDelete: SetNull)
+
+  reporterUser User @relation("Signalement_reporterUserId", fields: [reporterUserId], references: [id], onDelete: Restrict)
+
+  traiteByUser User? @relation("Signalement_traiteByUserId", fields: [traiteByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([contentType, contentId, reporterUserId])
+  @@index([groupId, statut])
+  @@index([contentType, contentId])
+  @@index([identiteReveleeByUserId])
+  @@index([reporterUserId])
+  @@index([traiteByUserId])
+  @@map("signalements")
+}
+
+enum SanctionNiveau {
+  AVERTISSEMENT
+  RESTRICTION
+  SUSPENSION
+  EXCLUSION
+}
+
+enum ContestationStatut {
+  AUCUNE
+  EN_ATTENTE
+  MAINTENUE
+  REDUITE
+  ANNULEE
+}
+
+/// R-131/§4.2 : sanction graduée (4 niveaux). `sujetId` est la portée d'une
+/// Restriction (R-696, seule la restriction par sujet est implémentée) ;
+/// `expireAt` porte l'échéance d'une Restriction ou d'une Suspension (null
+/// pour un Avertissement ou une Exclusion, tous deux permanents dans leurs
+/// effets). R-1260 à R-1263 : une contestation par sanction.
+model Sanction {
+  id                          String             @id @default(uuid())
+  groupId                     String
+  userId                      String
+  niveau                      SanctionNiveau
+  motif                       String
+  dureeJours                  Int?
+  sujetId                     String?
+  expireAt                    DateTime?
+  appliedByUserId             String
+  createdAt                   DateTime           @default(now())
+  contestationCommentaire     String?
+  contestationStatut          ContestationStatut @default(AUCUNE)
+  contestationAt              DateTime?
+  contestationExamineByUserId String?
+  contestationReponse         String?
+
+  group Group  @relation(fields: [groupId], references: [id])
+  sujet Sujet? @relation(fields: [sujetId], references: [id])
+
+  appliedByUser User @relation("Sanction_appliedByUserId", fields: [appliedByUserId], references: [id], onDelete: Restrict)
+
+  contestationExamineByUser User? @relation("Sanction_contestationExamineByUserId", fields: [contestationExamineByUserId], references: [id], onDelete: SetNull)
+
+  user User @relation("Sanction_userId", fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([groupId, userId])
+  @@index([userId, niveau, expireAt])
+  @@index([sujetId, userId, niveau, expireAt])
+  @@index([appliedByUserId])
+  @@index([contestationExamineByUserId])
+  @@map("sanctions")
+}
+
+enum ModerationJournalType {
+  SIGNALEMENT_TRAITE
+  SANCTION_APPLIQUEE
+  CONTESTATION_EXAMINEE
+  IDENTITE_REVELEE
+  PARAMETRE_MODIFIE
+  /// Itération 002 : tentative de ré-adhésion (QR/lien) par un membre déjà exclu (R-1257), refusée explicitement.
+  REJOINDRE_EXCLU_REFUSE
+  /// Tranche 9 : annonce programmée retirée par le système (auteur sans le droit de publier à l'heure dite).
+  ANNONCE_RETIREE_SYSTEME
+  /// Tranche 9 : publication (ou programmation) d'une annonce Urgent (R-1022).
+  ANNONCE_URGENTE_PUBLIEE
+  /// Tranche 10 : reponse (ou place en liste d'attente) retiree par l'organisateur ou un moderateur.
+  EVENEMENT_REPONSE_RETIREE
+  /// Tranche 12 : lien public en lecture seule cree, desactive, ou arrive a expiration (jamais le jeton).
+  LIEN_PUBLIC_CREE
+  LIEN_PUBLIC_DESACTIVE
+  LIEN_PUBLIC_EXPIRE
+  /// Tranche 12 : invitation personnelle d'une personne exterieure envoyee ou revoquee (jamais l'adresse).
+  INVITATION_EXTERIEURE_ENVOYEE
+  INVITATION_EXTERIEURE_REVOQUEE
+  /// Tranche 15 : administrateur designe automatiquement quand le dernier administrateur supprime son compte.
+  ADMINISTRATEUR_DESIGNE_AUTO
+  /// Tranche 17 : role d un membre change par un administrateur, ou administration transferee (jamais d adresse ni de nom principal).
+  ROLE_MODIFIE
+}
+
+/// Journal unique couvrant toutes les actions de modération de cette tranche
+/// (R-842 étendu) et les modifications de Group.anonymatMode/seuilMasquageAuto.
+/// `resumeJson` porte un résumé libre (avant/après, motif, cible) propre à
+/// chaque `type`, pour ne pas multiplier les tables de journal.
+model ModerationJournalEntry {
+  id           String                @id @default(uuid())
+  groupId      String
+  type         ModerationJournalType
+  authorUserId String
+  resumeJson   Json
+  createdAt    DateTime              @default(now())
+
+  group Group @relation(fields: [groupId], references: [id])
+
+  authorUser User @relation("ModerationJournalEntry_authorUserId", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([groupId, createdAt])
+  @@index([authorUserId])
+  @@map("moderation_journal_entries")
+}
+
+// ---------------------------------------------------------------------------
+// Slice 6 : Notifications et temps réel (SSE).
+// Voir gan-harness/spec.md pour le détail des règles (R-16xx).
+// ---------------------------------------------------------------------------
+
+/// Sous-ensemble représentatif du catalogue (doc/notifications-et-emails.md
+/// §4) câblé dans cette tranche — voir gan-harness/spec.md, "Déclencheurs
+/// câblés". Ajouter une valeur ici est la seule étape nécessaire pour câbler
+/// un déclencheur supplémentaire plus tard (le mécanisme d'émission est déjà
+/// générique, voir notificationService.ts).
+enum NotificationType {
+  REPONSE_CONTRIBUTION
+  VOTE_FINAL_OUVERT
+  RESULTATS_DISPONIBLES
+  COMPTE_RENDU_A_RELIRE
+  DESIGNATION_RESPONSABLE
+  AIDE_PROPOSEE
+  NOUVELLE_DEMANDE_ADHESION
+  ADHESION_DECISION
+  SANCTION_APPLIQUEE
+  CONTENU_MASQUE
+  ANNONCE_PUBLIEE
+  EVENEMENT_PUBLIE
+  EVENEMENT_MODIFIE
+  EVENEMENT_ANNULE
+  EVENEMENT_RAPPEL
+  EVENEMENT_PLACE_LIBEREE
+  EVENEMENT_PROPOSE
+  EVENEMENT_DECISION
+  SONDAGE_PUBLIE
+  SONDAGE_RAPPEL
+  SONDAGE_RESULTATS
+  /// Tranche 12 : une personne invitee exterieure a repondu (regroupee par element et par heure, sans adresse ni contenu).
+  REPONSE_INVITE_EXTERIEUR
+  /// Tranche 15 : une responsabilite de tache est retiree parce que la personne a supprime son compte (les organisateurs sont prevenus).
+  RESPONSABILITE_LIBEREE
+}
+
+/// Préférence e-mail générale (R-1613). Pas de valeur "DEFAUT" ici : c'est la
+/// valeur elle-même qui sert de repli pour toute `GroupNotificationPreference`
+/// à `DEFAUT`.
+enum NotificationCanalEmail {
+  TOUTES
+  IMPORTANTES
+  AUCUNE
+}
+
+/// Préférence par groupe : `DEFAUT` retombe sur `NotificationPreference.canalEmail`
+/// (voir notificationLifecycle.ts) ; `IMPORTANTES`/`AUCUNE` priment pour ce
+/// groupe précis, quelle que soit la préférence générale.
+enum GroupNotificationMode {
+  DEFAUT
+  IMPORTANTES
+  AUCUNE
+}
+
+/// R-1600 à R-1605 : une notification du centre de notifications. Toujours
+/// créée quelle que soit la préférence e-mail (R-1613 : le centre garde un
+/// historique complet, indépendant des préférences — seul l'envoi d'e-mail en
+/// dépend, voir `emailEnvoyeAt`). `groupedCount`/`updatedAt` portent le
+/// regroupement anti-saturation (R-1610/1611, fenêtre d'une heure, voir
+/// notificationLifecycle.ts) : une notification non lue du même
+/// (userId, type, sujetId, groupId) créée il y a moins d'une heure est
+/// incrémentée plutôt que dupliquée.
+model Notification {
+  id             String           @id @default(uuid())
+  userId         String
+  groupId        String
+  sujetId        String?
+  type           NotificationType
+  titre          String
+  lienUrl        String
+  important      Boolean          @default(false)
+  groupedCount   Int              @default(1)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @default(now())
+  luAt           DateTime?
+  emailEnvoyeAt  DateTime?
+  /// Clé de déduplication des notifications d'annonce : une seule par (personne, annonce), même en cas de rejeu.
+  announcementId String?
+  /// Tranche 10 : cle de deduplication generique par objet source (ex. `EVENEMENT_RAPPEL:<evenement>:<rappel>`), unique par personne.
+  dedupKey       String?
+
+  user         User          @relation(fields: [userId], references: [id])
+  group        Group         @relation(fields: [groupId], references: [id])
+  sujet        Sujet?        @relation(fields: [sujetId], references: [id])
+  announcement Announcement? @relation(fields: [announcementId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, announcementId])
+  @@unique([userId, dedupKey])
+  @@index([userId, luAt, createdAt])
+  @@index([userId, groupId, createdAt(sort: Desc)])
+  @@index([userId, type, groupId, sujetId, luAt])
+  @@index([groupId])
+  @@index([sujetId])
+  @@index([announcementId])
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("notifications")
+}
+
+/// R-1613 : préférence e-mail générale, une par utilisateur. Le centre de
+/// notifications n'est jamais gouverné par cette préférence (voir Notification).
+model NotificationPreference {
+  userId     String                 @id
+  canalEmail NotificationCanalEmail @default(IMPORTANTES)
+  createdAt  DateTime               @default(now())
+  updatedAt  DateTime               @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("notification_preferences")
+}
+
+/// Préférence e-mail par groupe, surcharge ponctuelle de la préférence
+/// générale (ex. « Aucune » pour un groupe précis où l'utilisateur est moins
+/// actif). Unique par (userId, groupId) : une seule préférence par groupe.
+model GroupNotificationPreference {
+  id        String                @id @default(uuid())
+  userId    String
+  groupId   String
+  mode      GroupNotificationMode @default(DEFAUT)
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @default(now())
+
+  user  User  @relation(fields: [userId], references: [id])
+  group Group @relation(fields: [groupId], references: [id])
+
+  @@unique([userId, groupId])
+  @@index([groupId])
+  @@map("group_notification_preferences")
+}
+
+// ---------------------------------------------------------------------------
+// Slice 8 : navigation web, accueil, groupes épinglés.
+// ---------------------------------------------------------------------------
+
+/// R-220 à R-225 : groupe épinglé par un utilisateur, avec sa position dans la
+/// liste des épinglés (0 = en haut). Les positions d'un utilisateur forment
+/// toujours la suite dense 0..n-1 : toute écriture se fait sous un verrou
+/// consultatif par utilisateur (voir prismaPinRepo.ts), ce qui rend inutile
+/// une contrainte d'unicité (userId, position) (qui rendrait un échange de
+/// positions impossible sans contrainte différée, non exprimable en Prisma).
+model GroupPin {
+  id        String   @id @default(uuid())
+  userId    String
+  groupId   String
+  position  Int
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+  @@index([userId, position])
+  @@index([groupId])
+  @@map("group_pins")
+}
+
+// ---------------------------------------------------------------------------
+// Slice 9 : annonces et bloc « À la une » (doc/annonces-evenements-sondages.md §3).
+// ---------------------------------------------------------------------------
+
+enum AnnouncementLevel {
+  INFORMATION
+  IMPORTANT
+  URGENT
+}
+
+/// R-1000 à R-1046. Le statut (programmée / en cours / archivée / retirée) est
+/// DÉRIVÉ à la lecture avec l'horloge injectée : jamais stocké. projectId nul =
+/// rattachée à tout le groupe. notifiedAt est posé une seule fois par
+/// une revendication atomique (UPDATE conditionnel) : la tâche de publication
+/// programmée peut donc s'exécuter plusieurs fois sans notifier deux fois.
+model Announcement {
+  id                       String            @id @default(uuid())
+  groupId                  String
+  projectId                String?
+  createdByUserId          String
+  titre                    String
+  texte                    String
+  niveau                   AnnouncementLevel @default(INFORMATION)
+  epingleeAt               DateTime?
+  publishAt                DateTime
+  endsAt                   DateTime?
+  readConfirmationRequired Boolean           @default(false)
+  retireeAt                DateTime?
+  retireeParUserId         String?
+  /// Posé APRÈS l'émission réussie des notifications (la fin de la diffusion).
+  notifiedAt               DateTime?
+  /// Revendication de la diffusion : posée avant l'émission, expire (reprise par le balayage) si rien n'est terminé.
+  notifyClaimedAt          DateTime?
+  createdAt                DateTime          @default(now())
+  updatedAt                DateTime          @default(now())
+
+  group          Group                          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  project        Project?                       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// RESTRICT : on ne supprime pas un compte qui a publié (l'historique d'un groupe ne doit pas disparaître en silence).
+  createdBy      User                           @relation("AnnouncementAuthor", fields: [createdByUserId], references: [id])
+  /// SET NULL : la trace du retrait reste (retireeAt), seule l'identité est perdue ; NULL = retrait par le système.
+  retireeParUser User?                          @relation("AnnouncementRetiredBy", fields: [retireeParUserId], references: [id], onDelete: SetNull)
+  views          AnnouncementView[]
+  confirmations  AnnouncementReadConfirmation[]
+  notifications  Notification[]
+
+  @@index([groupId, publishAt])
+  @@index([projectId])
+  @@index([createdByUserId])
+  @@index([retireeParUserId])
+  // L'index partiel du balayage (publishAt) WHERE notifiedAt IS NULL AND retireeAt IS NULL est écrit à la main dans la
+  // migration 20261019100300 (Prisma ne sait pas décrire un index partiel) ; il remplace (notifiedAt, publishAt).
+  @@map("announcements")
+}
+
+/// Vue enregistrée à l'ouverture (upsert idempotent) ; jamais pour l'auteur ni un non-membre.
+model AnnouncementView {
+  id             String   @id @default(uuid())
+  announcementId String
+  userId         String
+  vuLeAt         DateTime
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+  @@index([userId])
+  @@map("announcement_views")
+}
+
+/// Confirmation de lecture (« J'ai lu »), idempotente : unique (annonce, utilisateur).
+model AnnouncementReadConfirmation {
+  id             String   @id @default(uuid())
+  announcementId String
+  userId         String
+  confirmeLeAt   DateTime
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+  @@index([userId])
+  @@map("announcement_read_confirmations")
+}
+
+// ---------------------------------------------------------------------------
+// Tranche 10 : evenements et agenda (doc/annonces-evenements-sondages.md §4).
+// ---------------------------------------------------------------------------
+
+enum EventCategory {
+  FETE
+  REUNION
+  CHANTIER
+  SORTIE
+  AUTRE
+}
+
+/// Statut STOCKE ; le statut affiche (a venir, en cours, termine...) est derive a la lecture avec l'horloge injectee.
+enum EventStatus {
+  PROPOSE
+  PUBLIE
+  REFUSE
+  ANNULE
+}
+
+enum EventParticipantsVisibility {
+  LISTE
+  NOMBRE
+}
+
+enum EventResponseKind {
+  VIENT
+  PEUT_ETRE
+  NE_VIENT_PAS
+  EN_ATTENTE
+}
+
+/// Avis a diffuser pour la derniere revision de l'evenement (publication, modification, annulation, proposition, decision).
+enum EventNoticeKind {
+  PROPOSE
+  PUBLIE
+  MODIFIE
+  ANNULE
+  REFUSE
+}
+
+/// Un evenement = une date (pas de recurrence). Fuseau du groupe : Europe/Paris. Un seul organisateur (co-organisateurs : hors perimetre).
+/// Diffusion des avis : `noticeRevision` est incrementee a chaque changement a notifier ; `noticedRevision` est la derniere
+/// revision dont la diffusion est terminee (revendication `noticeClaimedAt`, reprise apres crash par le balayage).
+/// Rappel de la veille : `rappelAt` (null = aucun), diffuse une fois (`rappelEnvoyeAt`), recalcule quand la date change.
+model Event {
+  id                     String                      @id @default(uuid())
+  groupId                String
+  projectId              String?
+  organizerUserId        String
+  createdByUserId        String
+  titre                  String
+  description            String?
+  categorie              EventCategory               @default(AUTRE)
+  startsAt               DateTime
+  endsAt                 DateTime?
+  lieu                   String?
+  inscriptionActive      Boolean                     @default(true)
+  placesMax              Int?
+  repondreAvant          DateTime?
+  listeAttenteActive     Boolean                     @default(false)
+  visibiliteParticipants EventParticipantsVisibility @default(LISTE)
+  status                 EventStatus                 @default(PUBLIE)
+  motifRefus             String?
+  motifAnnulation        String?
+  annuleAt               DateTime?
+  noticeRevision         Int                         @default(1)
+  noticedRevision        Int                         @default(0)
+  noticeKind             EventNoticeKind             @default(PUBLIE)
+  noticeDetail           Json?
+  noticeClaimedAt        DateTime?
+  /// Revision du CONTENU visible (titre, description, categorie, dates, lieu, annulation) : SEQUENCE du .ics.
+  contentRevision        Int                         @default(0)
+  /// Nombre de personnes maximum par reponse (5 par defaut, reglable par l'organisateur jusqu'a placesMax).
+  personnesMax           Int                         @default(5)
+  /// Avis de modification regroupes : pas de diffusion avant cet instant (fenetre de calme).
+  noticeDueAt            DateTime?
+  /// Tentatives de diffusion echouees de la revision courante (ordre du balayage, abandon apres N echecs).
+  noticeAttempts         Int                         @default(0)
+  /// Plafond d'avis de modification notifies par heure : debut de la fenetre et compteur.
+  noticeBudgetSince      DateTime?
+  noticeBudgetCount      Int                         @default(0)
+  rappelAt               DateTime?
+  rappelEnvoyeAt         DateTime?
+  rappelClaimedAt        DateTime?
+  /// Passerelle sondage -> evenement : identifiant du sondage d'origine (cle d'idempotence, unique).
+  sourcePollId           String?                     @unique
+  createdAt              DateTime                    @default(now())
+  updatedAt              DateTime                    @default(now())
+
+  group             Group                   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  /// SET NULL : si le projet disparait, l'evenement reste dans l'agenda du groupe.
+  project           Project?                @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  organizer         User                    @relation("EventOrganizer", fields: [organizerUserId], references: [id])
+  createdBy         User                    @relation("EventCreator", fields: [createdByUserId], references: [id])
+  responses         EventResponse[]
+  externalResponses ExternalEventResponse[]
+  sondages          Poll[]                  @relation("PollEvenement")
+
+  @@index([groupId, startsAt])
+  @@index([projectId])
+  @@index([organizerUserId])
+  @@index([createdByUserId, createdAt])
+  @@index([groupId, status])
+  // Index partiels (balayages) et CHECK ecrits a la main dans la migration 20261019200000_slice10_evenements.
+  @@map("events")
+}
+
+/// Reponse d'un membre : unique (evenement, utilisateur). `respondedAt` ordonne la liste d'attente (FIFO).
+/// `promuAt` / `promuNotifieAt` : promotion depuis la liste d'attente et fin de sa notification (reprise apres crash).
+model EventResponse {
+  id             String            @id @default(uuid())
+  eventId        String
+  userId         String
+  reponse        EventResponseKind
+  personnes      Int               @default(1)
+  respondedAt    DateTime
+  promuAt        DateTime?
+  promuNotifieAt DateTime?
+  /// Echecs de notification de la promotion (ordre du balayage, abandon apres N echecs).
+  promuAttempts  Int               @default(0)
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+  @@index([eventId, reponse, respondedAt])
+  @@map("event_responses")
+}
+
+// ---------------------------------------------------------------------------
+// Tranche 11 : sondages rapides (doc/annonces-evenements-sondages.md §5).
+// ---------------------------------------------------------------------------
+
+enum PollFormat {
+  CHOIX
+  DATES
+}
+
+/// Reponse a une date. Une option de question a choix « cochee » est enregistree avec la valeur OUI.
+enum PollAnswerValue {
+  OUI
+  SI_BESOIN
+  NON
+}
+
+/// Sondage INDICATIF (jamais un vote). Le statut (en cours / termine) est DERIVE a la lecture avec l'horloge injectee.
+/// Les trois diffusions (publication, rappel 24 h avant, resultats) ont chacune leur revendication atomique puis leur marque
+/// posee APRES l'emission : reprise apres crash par le balayage, sans doublon (notifications dedupliquees par cle).
+model Poll {
+  id                    String     @id @default(uuid())
+  groupId               String
+  projectId             String?
+  createdByUserId       String
+  question              String
+  format                PollFormat
+  multiple              Boolean    @default(false)
+  anonyme               Boolean    @default(true)
+  resultatsApresReponse Boolean    @default(false)
+  endsAt                DateTime
+  closedAt              DateTime?
+  closedByUserId        String?
+  publishClaimedAt      DateTime?
+  publishNotifiedAt     DateTime?
+  reminderAt            DateTime?
+  reminderClaimedAt     DateTime?
+  reminderSentAt        DateTime?
+  resultsClaimedAt      DateTime?
+  resultsNotifiedAt     DateTime?
+  /// Sondage anonyme : bulletins reecrits en une transaction a la cloture (voir prismaPollRepo.sealBallots).
+  sealedAt              DateTime?
+  /// Membres (comptes) ayant repondu, fige au scellement d un sondage anonyme : seuls eux comptent pour le seuil d anonymat.
+  sealedMemberCount     Int?
+  /// Seuil de repondants des resultats anonymes, fige a la creation (copie du reglage du groupe).
+  anonMinRespondents    Int        @default(5)
+  /// Echecs de diffusion PAR ETAPE (abandon apres 8) : une etape en panne n'en bloque pas une autre.
+  publishAttempts       Int        @default(0)
+  reminderAttempts      Int        @default(0)
+  resultsAttempts       Int        @default(0)
+  /// Passerelles : sujet de debat et evenement crees depuis ce sondage (une seule fois chacun, sous verrou consultatif).
+  debatSujetId          String?
+  evenementId           String?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @default(now())
+
+  group                  Group                       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  project                Project?                    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdBy              User                        @relation("PollCreator", fields: [createdByUserId], references: [id])
+  closedBy               User?                       @relation("PollClosedBy", fields: [closedByUserId], references: [id], onDelete: SetNull)
+  debatSujet             Sujet?                      @relation("PollDebatSujet", fields: [debatSujetId], references: [id], onDelete: SetNull)
+  evenement              Event?                      @relation("PollEvenement", fields: [evenementId], references: [id], onDelete: SetNull)
+  options                PollOption[]
+  participations         PollParticipation[]
+  answers                PollAnswer[]
+  ballots                PollBallot[]
+  externalParticipations ExternalPollParticipation[]
+  externalAnswers        ExternalPollAnswer[]
+
+  @@index([groupId, endsAt])
+  @@index([projectId])
+  @@index([createdByUserId, createdAt])
+  @@index([closedByUserId])
+  @@index([debatSujetId])
+  @@index([evenementId])
+  // CHECK et index partiels des balayages : migration 20261020120000_slice11_sondages (Prisma ne sait pas les decrire).
+  @@map("polls")
+}
+
+/// Reponse possible : libelle (CHOIX) ou date / creneau (DATES). Position unique par sondage.
+model PollOption {
+  id       String    @id @default(uuid())
+  pollId   String
+  position Int
+  label    String?
+  startsAt DateTime?
+  endsAt   DateTime?
+
+  poll            Poll                 @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  answers         PollAnswer[]
+  lines           PollBallotLine[]
+  externalAnswers ExternalPollAnswer[]
+
+  @@unique([pollId, position])
+  @@map("poll_options")
+}
+
+/// Participation : QUI a repondu (jamais quoi). Unique (sondage, personne) pour les deux modes ; sert a l'action attendue.
+/// Volontairement SANS horodatage : pour un sondage anonyme, rien ici ne permet de rapprocher une personne d'un bulletin.
+model PollParticipation {
+  id       String  @id @default(uuid())
+  pollId   String
+  userId   String
+  /// Sondage ANONYME en cours : choix chiffre (enveloppe, voir domain/pollSecret.ts) ; NULL apres le scellement et pour un sondage nominatif.
+  envelope String?
+
+  poll Poll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, userId])
+  @@index([userId])
+  @@map("poll_participations")
+}
+
+/// Reponse NOMINATIVE : une ligne par (sondage, personne, option). Jamais utilisee par un sondage anonyme.
+model PollAnswer {
+  id       String          @id @default(uuid())
+  pollId   String
+  userId   String
+  optionId String
+  value    PollAnswerValue @default(OUI)
+
+  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  option PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, userId, optionId])
+  @@index([optionId])
+  @@index([userId])
+  @@map("poll_answers")
+}
+
+/// Bulletin ANONYME : AUCUNE cle vers la personne, identifiant aleatoire (uuid v4, non ordonne), AUCUN horodatage.
+/// `claim` = HMAC-SHA256(cle serveur derivee de AUTH_SECRET, sondage + personne) : permet a LA PERSONNE de retrouver et
+/// remplacer son bulletin (modification jusqu'a la cloture) sans qu'un export de la base (sans la cle serveur) ne
+/// permette de relier une personne a un bulletin. Voir gan-harness/generator-state.md (technique du secret).
+model PollBallot {
+  id     String @id @default(uuid())
+  pollId String
+  claim  String
+
+  poll  Poll             @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  lines PollBallotLine[]
+
+  @@unique([pollId, claim])
+  @@map("poll_ballots")
+}
+
+model PollBallotLine {
+  id       String          @id @default(uuid())
+  ballotId String
+  optionId String
+  value    PollAnswerValue @default(OUI)
+
+  ballot PollBallot @relation(fields: [ballotId], references: [id], onDelete: Cascade)
+  option PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@unique([ballotId, optionId])
+  @@index([optionId])
+  @@map("poll_ballot_lines")
+}
+
+// ---------------------------------------------------------------------------
+// Tranche 12 : acces des personnes exterieures (doc/annonces-evenements-sondages.md §6).
+// Aucun jeton n'est jamais stocke en clair : seule son empreinte HMAC (cle PUBLIC_TOKEN_KEY) l'est.
+// ---------------------------------------------------------------------------
+
+enum PublicLinkTarget {
+  ANNONCE
+  EVENEMENT
+}
+
+enum ExternalInvitationTarget {
+  EVENEMENT
+  SONDAGE
+}
+
+/// Lien public en LECTURE SEULE vers une annonce ou un evenement. `tokenHash` = empreinte du jeton (jamais le jeton).
+/// Le statut (actif / expire / desactive) est derive a la lecture avec l'horloge injectee ; `expiryLoggedAt` marque
+/// l'inscription de l'expiration au journal (une seule fois). `targetId` est polymorphe (annonce ou evenement) : pas de cle etrangere.
+model PublicLink {
+  id               String           @id @default(uuid())
+  groupId          String
+  targetType       PublicLinkTarget
+  targetId         String
+  tokenHash        String           @unique
+  createdByUserId  String
+  expiresAt        DateTime?
+  disabledAt       DateTime?
+  disabledByUserId String?
+  expiryLoggedAt   DateTime?
+  createdAt        DateTime         @default(now())
+
+  group      Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdBy  User  @relation("PublicLinkCreator", fields: [createdByUserId], references: [id])
+  disabledBy User? @relation("PublicLinkDisabler", fields: [disabledByUserId], references: [id], onDelete: SetNull)
+
+  @@index([targetType, targetId])
+  @@index([groupId])
+  @@index([createdByUserId])
+  @@index([disabledByUserId])
+  // Index partiel du balayage des expirations a journaliser : migration 20261022100000_slice12_acces_exterieur.
+  @@map("public_links")
+}
+
+/// Invitation personnelle d'UNE personne a UN element (evenement ou sondage). Jeton unique stocke hache.
+/// `personRef` : reference aleatoire de la PERSONNE pour cet element, copiee quand une nouvelle invitation remplace l'ancienne ;
+/// les reponses (tables external_*) portent `personRef`, jamais l'identifiant de l'invitation. Effacee (NULL) avec l'adresse et le nom.
+/// Au plus une invitation ACTIVE par (element, adresse) : index unique partiel de la migration.
+model ExternalInvitation {
+  id              String                   @id @default(uuid())
+  groupId         String
+  targetType      ExternalInvitationTarget
+  targetId        String
+  personRef       String?
+  /// Empreinte cleee de l'adresse (unicite, opposition, plafonds). NULL apres effacement.
+  emailHash       String?
+  /// Adresse chiffree (AES-256-GCM, cle PUBLIC_TOKEN_KEY) pour pouvoir ecrire a la personne. NULL des que l'invitation est inutile.
+  emailEnc        String?
+  /// Empreinte CANONIQUE (alias +, points gmail...) avec la cle dediee EMAIL_OPTOUT_KEY jamais tournee : plafond par destinataire, opposition.
+  emailCanonHash  String?
+  /// Empreinte du DOMAINE du destinataire (meme cle) : plafond par domaine et par jour.
+  emailDomainHash String?
+  displayName     String?
+  tokenHash       String                   @unique
+  /// Jeton CHIFFRE, conserve seulement jusqu'a l'envoi de l'e-mail (efface avec `mailSentAt`) : le clair n'est jamais stocke.
+  tokenEnc        String?
+  /// NULL si le compte de l'inviteur a ete supprime (l'invitation est alors revoquee).
+  invitedByUserId String?
+  createdAt       DateTime                 @default(now())
+  /// Fin de l'element a la creation (indicatif : la fin reelle est relue sur l'element).
+  expiresAt       DateTime
+  supersededAt    DateTime?
+  revokedAt       DateTime?
+  deletedAt       DateTime?
+  lastRespondedAt DateTime?
+  mailClaimedAt   DateTime?
+  mailSentAt      DateTime?
+  mailAttempts    Int                      @default(0)
+
+  group     Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  invitedBy User? @relation("ExternalInvitationSender", fields: [invitedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([groupId, createdAt])
+  @@index([invitedByUserId, createdAt])
+  @@index([targetType, targetId])
+  @@index([emailHash])
+  @@index([personRef])
+  // Unicite partielle (element, adresse) WHERE non remplacee, non revoquee, non effacee ; index partiels des envois et du
+  // balayage d'effacement : migration 20261022100000_slice12_acces_exterieur.
+  @@map("external_invitations")
+}
+
+/// Liste d'opposition GLOBALE : « ne plus jamais m'ecrire ». Seule l'empreinte cleee de l'adresse est conservee.
+/// Totaux ANONYMES conserves quand les donnees d'une personne sont effacees apres la fin de l'element (R-1136) : sans aucun lien.
+model ExternalErasedTotal {
+  targetType ExternalInvitationTarget
+  targetId   String
+  /// Evenement : VIENT | PEUT_ETRE | NE_VIENT_PAS ; sondage : PARTICIPANT.
+  kind       String
+  responders Int                      @default(0)
+  persons    Int                      @default(0)
+
+  @@id([targetType, targetId, kind])
+  @@map("external_erased_totals")
+}
+
+model EmailOptOut {
+  emailHash String   @id
+  createdAt DateTime @default(now())
+
+  @@map("email_opt_outs")
+}
+
+/// Reponse d'une personne exterieure a un evenement. Unique (evenement, personne). Informative : n'occupe aucune place (voir generator-state).
+model ExternalEventResponse {
+  id          String            @id @default(uuid())
+  eventId     String
+  personRef   String
+  reponse     EventResponseKind
+  personnes   Int               @default(1)
+  respondedAt DateTime
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, personRef])
+  @@map("external_event_responses")
+}
+
+/// Participation d'une personne exterieure a un sondage : QUI a repondu (jamais quoi), sans horodatage (comme poll_participations).
+model ExternalPollParticipation {
+  id        String  @id @default(uuid())
+  pollId    String
+  personRef String
+  envelope  String?
+
+  poll Poll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, personRef])
+  @@map("external_poll_participations")
+}
+
+/// Reponse NOMINATIVE d'une personne exterieure (sondage nominatif seulement). Reste (sans lien avec une identite) apres
+/// l'effacement de l'invitation quand le sondage est termine : les totaux sont conserves.
+model ExternalPollAnswer {
+  id        String          @id @default(uuid())
+  pollId    String
+  personRef String
+  optionId  String
+  value     PollAnswerValue @default(OUI)
+
+  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, personRef, optionId])
+  @@index([optionId])
+  @@map("external_poll_answers")
+}
+
+/// Réglages d'application (dates de référence) : par exemple le début de la période de grâce des anciens cookies (posé au déploiement).
+model AppSetting {
+  key   String   @id
+  value DateTime
+
+  @@map("app_settings")
+}
+
+/// Tranche 15 : preferences d'affichage (theme, palette, bulles) et explications deja vues (decouverte), une ligne par personne.
+/// Supprimee a l'anonymisation du compte.
+model UserPreference {
+  userId           String   @id
+  theme            String   @default("AUTO")
+  palette          String   @default("DEFAUT")
+  bullesNouveautes Boolean  @default(true)
+  bullesActions    Boolean  @default(true)
+  decouverteVue    String[] @default([])
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+/// Tranche 15 : changement d'adresse e-mail en attente. Le code (6 chiffres) est envoye a la NOUVELLE adresse ; seule son empreinte est stockee.
+/// `newEmail` est une donnee personnelle : les demandes expirees sont purgees et toute la table est videe a l'anonymisation du compte.
+model EmailChangeRequest {
+  id         String    @id @default(uuid())
+  userId     String
+  newEmail   String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([newEmail, createdAt])
+  @@index([expiresAt])
+  @@map("email_change_requests")
+}
+
+/// Tranche 15 (R-1325) : appareils deja vus pour un compte. L'empreinte est un HMAC du libelle grossier (« Firefox sur Windows ») : ni IP, ni agent brut.
+model KnownDevice {
+  id              String    @id @default(uuid())
+  userId          String
+  fingerprintHash String
+  label           String
+  firstSeenAt     DateTime
+  lastSeenAt      DateTime
+  alertSentAt     DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, fingerprintHash])
+  @@map("known_devices")
+}
+
+/// Tranche 15 (R-1330 a R-1332) : demande d'export des donnees d'une personne. Etats : DEMANDEE, EN_PREPARATION, PRETE, EXPIREE, REVOQUEE, ECHEC.
+/// `tokenHash` = empreinte du jeton du lien (valable 7 jours, 10 telechargements au plus). `payload` = le fichier JSON prepare, efface a la fin.
+/// L'index unique PARTIEL `data_exports_one_active_per_user` (une seule demande active par personne) est ecrit a la main dans la migration.
+model DataExport {
+  id          String    @id @default(uuid())
+  userId      String
+  status      String    @default("DEMANDEE")
+  requestedAt DateTime
+  claimedAt   DateTime?
+  preparedAt  DateTime?
+  expiresAt   DateTime
+  tokenHash   String?   @unique
+  payload     String?
+  downloads   Int       @default(0)
+  attempts    Int       @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, requestedAt])
+  @@index([status, expiresAt])
+  @@map("data_exports")
+}

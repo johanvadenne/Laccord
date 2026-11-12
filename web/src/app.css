@@ -1,0 +1,598 @@
+/* Base commune — variables et réinitialisation minimale.
+   Le détail visuel de chaque écran est géré dans les blocs <style> scoping
+   (Svelte) des composants ; ce fichier ne contient aucune classe utilitaire
+   globale. */
+
+:root {
+  --color-ink: #1f2a24;
+  --color-ink-soft: #3d4a42;
+  --color-paper: #faf8f3;
+  --color-surface: #ffffff;
+  --color-border: #d8d2c3;
+  --color-accent: #2f5d44;
+  --color-accent-dark: #203f2f;
+  --color-accent-contrast: #ffffff;
+  --color-error: #8a2d2d;
+  --color-error-bg: #fbeceb;
+  --color-warning-bg: #fdf3e3;
+  /* Utilisé comme BORDURE (>= 3:1) ET comme couleur de TEXTE d'avertissement : >= 4,5:1 (WCAG 1.4.3) sur --color-warning-bg (5,55:1),
+     --color-paper (5,75:1) et blanc (6,10:1). L'ancien #a8650f ne donnait que 4,21:1 en texte. */
+  --color-warning-border: #8f5409;
+  --focus-ring: 3px solid var(--focus-color);
+  --color-tint: #e9f2ec;
+  --color-sunken: #f3ecdc;
+  /* Tranche 18 (design-system.md §2) : couleurs de sens. Chaque jeton a une valeur dans CHAQUE thème et CHAQUE palette (tests/themeContrast.test.ts).
+     Jamais seules : toujours doublées d'une icône et d'un mot. --color-ok-ink : texte vert sur --color-ok-bg (le vert --color-ok seul ne donne que 4,42:1 sur ce fond). */
+  --color-ok: #15803d;
+  --color-ok-ink: #14532d;
+  --color-ok-bg: #e6f4ea;
+  --color-pour: #0e7490;
+  --color-contre: #a21caf;
+  /* Rayons, ombres, espacements (échelle de 4 px), échelle typographique (rem : suit la taille de texte choisie), largeur de lecture. */
+  --radius-card: 16px;
+  --radius-button: 12px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgb(31 42 36 / 0.08);
+  --shadow-float: 0 4px 16px rgb(31 42 36 / 0.18);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --text-title: 1.5rem;
+  --text-section: 1.25rem;
+  --text-body: 1.0625rem;
+  --text-small: 0.9375rem;
+  --text-chip: 0.875rem;
+  --text-min: 0.8125rem;
+  --leading-body: 1.5;
+  --leading-title: 1.25;
+  --reading-width: 40rem;
+  --shell-width: 72rem;
+  --color-muted-border: #7b8794;
+  --color-danger: #8a1c1c;
+  --color-on-danger: #ffffff;
+  --color-danger-bg: #fbe4e2;
+  --color-danger-ink: #3b0d0d;
+  --color-info-bg: #eef1f5;
+  --color-warn-ink: #7c2d12;
+  --color-bubble-ink: #ffffff;
+  --color-bubble-edge: transparent;
+  --focus-color: #1b63c4;
+  /* Bordure des champs de saisie : suit --color-muted-border (>= 3:1 contre le fond de page ET de carte, verifie pour chaque theme et palette). */
+  --color-field-border: var(--color-muted-border);
+
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  min-height: 100%;
+}
+
+body {
+  line-height: var(--leading-body);
+  font-size: var(--text-body);
+}
+
+h1,
+h2,
+h3 {
+  color: var(--color-ink);
+  line-height: var(--leading-title);
+}
+
+h1 {
+  font-size: var(--text-title);
+}
+
+h2 {
+  font-size: var(--text-section);
+}
+
+a {
+  color: var(--color-accent-dark);
+}
+
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+}
+
+/* Tranche 8 : couleurs de sens des indicateurs (charte B.2) — texte blanc à 4,5:1 au moins
+   (vérifié par tests/format.test.ts), toujours doublées d'une forme et d'un texte. */
+:root {
+  --color-action: #c2410c;
+  --color-news: #1d4ed8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Cibles tactiles minimales (RGAA / charte B.4) pour les boutons et champs courants. */
+button,
+input[type="submit"] {
+  min-height: 44px;
+}
+
+@media (max-width: 480px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+select {
+  min-height: 44px;
+}
+
+/* Champs de saisie (WCAG 1.4.11) : leur bordure atteint 3:1 dans TOUS les themes et palettes, quelle que soit la page (les anciennes pages
+   utilisaient la couleur de separation des cartes, a 1,4:1). !important : invariant d'accessibilite, non surchargeable par un style de page. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="range"]),
+select,
+textarea {
+  border-color: var(--color-field-border) !important;
+}
+
+/* Cases a cocher et boutons radio : la case elle-meme fait au moins 24 x 24 px (WCAG 2.5.8), en plus de l'etiquette englobante (>= 44 px). */
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--color-accent);
+}
+
+/* Lien autonome (seul dans son paragraphe, ex. « Revenir à mes groupes ») : cible tactile d'au moins 44 px (WCAG 2.5.8). */
+.standalone-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* ===== Tranche 15 : thèmes et palettes (Paramètres, Affichage) =====
+   Chaque jeu de couleurs est vérifié par tests/themeContrast.test.ts (texte >= 4,5:1, composants >= 3:1). Le réglage « Automatique » suit
+   prefers-color-scheme et prefers-contrast. Les attributs data-theme / data-palette sont posés sur <html> au rendu serveur (aucun flash). */
+:root[data-palette="protanopia"] {
+  --color-sunken: #f3ecdc;
+  --color-action: #a14a00;
+  --color-news: #1e40af;
+  --color-ok: #15803d;
+  --color-ok-ink: #14532d;
+  --color-ok-bg: #e6f4ea;
+  --color-pour: #0b6b85;
+  --color-contre: #9d1aa8;
+}
+:root[data-palette="deuteranopia"] {
+  --color-sunken: #f3ecdc;
+  --color-action: #9a3412;
+  --color-news: #1e3a8a;
+  --color-ok: #15803d;
+  --color-ok-ink: #14532d;
+  --color-ok-bg: #e6f4ea;
+  --color-pour: #0b6b85;
+  --color-contre: #9d1aa8;
+}
+:root[data-palette="tritanopia"] {
+  --color-sunken: #f3ecdc;
+  --color-action: #b91c1c;
+  --color-news: #0f766e;
+  --color-ok: #15803d;
+  --color-ok-ink: #14532d;
+  --color-ok-bg: #e6f4ea;
+  --color-pour: #0e7490;
+  --color-contre: #a21caf;
+}
+/* Contraste élevé, clair. */
+:root[data-palette="high-contrast"] {
+  --color-ink: #000000;
+  --color-ink-soft: #1a1a1a;
+  --color-paper: #ffffff;
+  --color-surface: #ffffff;
+  --color-border: #000000;
+  --color-muted-border: #000000;
+  --color-accent: #003d1f;
+  --color-accent-dark: #002a15;
+  --color-accent-contrast: #ffffff;
+  --color-error: #7a0000;
+  --color-error-bg: #ffffff;
+  --color-warning-bg: #ffffff;
+  --color-warning-border: #5c3700;
+  --color-tint: #e8f4ec;
+  --color-sunken: #ececec;
+  --color-ok: #005a24;
+  --color-ok-ink: #003d1f;
+  --color-ok-bg: #ffffff;
+  --color-pour: #005566;
+  --color-contre: #7a0a86;
+  --color-danger: #7a0000;
+  --color-on-danger: #ffffff;
+  --color-danger-bg: #ffffff;
+  --color-danger-ink: #000000;
+  --color-info-bg: #ffffff;
+  --color-warn-ink: #4a1d00;
+  --color-bubble-ink: #ffffff;
+  --focus-color: #0030c0;
+  --color-bubble-edge: #000000;
+  --color-action: #7a2200;
+  --color-news: #00338d;
+  --focus-ring: 3px solid var(--focus-color);
+}
+/* Thème sombre. */
+:root[data-theme="dark"] {
+  --color-ink: #e8ece9;
+  --color-ink-soft: #b7c2bb;
+  --color-paper: #12171a;
+  --color-surface: #1b2226;
+  --color-border: #3a464b;
+  --color-muted-border: #8896a0;
+  --color-accent: #8fd1a8;
+  --color-accent-dark: #b4e4c6;
+  --color-accent-contrast: #0e1d15;
+  --color-error: #f0a6a6;
+  --color-error-bg: #3a1a1a;
+  --color-warning-bg: #3a2c10;
+  --color-warning-border: #e0a24a;
+  --color-tint: #1f3329;
+  --color-sunken: #232c31;
+  --color-ok: #4ade80;
+  --color-ok-ink: #4ade80;
+  --color-ok-bg: #16301f;
+  --color-pour: #22d3ee;
+  --color-contre: #e879f9;
+  --shadow-float: 0 4px 16px rgb(0 0 0 / 0.5);
+  --color-danger: #f0908f;
+  --color-on-danger: #1a0707;
+  --color-danger-bg: #3d1b1b;
+  --color-danger-ink: #fbd6d4;
+  --color-info-bg: #1d2a36;
+  --color-warn-ink: #f0c590;
+  --color-bubble-ink: #ffffff;
+  --focus-color: #7db3f5;
+  --color-bubble-edge: #ffffff;
+  --focus-ring: 3px solid var(--focus-color);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"],
+  :root:not([data-theme]) {
+    --color-ink: #e8ece9;
+    --color-ink-soft: #b7c2bb;
+    --color-paper: #12171a;
+    --color-surface: #1b2226;
+    --color-border: #3a464b;
+    --color-muted-border: #8896a0;
+    --color-accent: #8fd1a8;
+    --color-accent-dark: #b4e4c6;
+    --color-accent-contrast: #0e1d15;
+    --color-error: #f0a6a6;
+    --color-error-bg: #3a1a1a;
+    --color-warning-bg: #3a2c10;
+    --color-warning-border: #e0a24a;
+    --color-tint: #1f3329;
+    --color-sunken: #232c31;
+    --color-ok: #4ade80;
+    --color-ok-ink: #4ade80;
+    --color-ok-bg: #16301f;
+    --color-pour: #22d3ee;
+    --color-contre: #e879f9;
+    --shadow-float: 0 4px 16px rgb(0 0 0 / 0.5);
+    --color-danger: #f0908f;
+    --color-on-danger: #1a0707;
+    --color-danger-bg: #3d1b1b;
+    --color-danger-ink: #fbd6d4;
+    --color-info-bg: #1d2a36;
+    --color-warn-ink: #f0c590;
+    --color-bubble-ink: #ffffff;
+    --focus-color: #7db3f5;
+    --color-bubble-edge: #ffffff;
+    --focus-ring: 3px solid var(--focus-color);
+    color-scheme: dark;
+  }
+}
+/* Contraste élevé, sombre. */
+:root[data-theme="dark"][data-palette="high-contrast"] {
+  --color-ink: #ffffff;
+  --color-ink-soft: #f0f0f0;
+  --color-paper: #000000;
+  --color-surface: #000000;
+  --color-border: #ffffff;
+  --color-muted-border: #ffffff;
+  --color-accent: #9be8b5;
+  --color-accent-dark: #c4f5d6;
+  --color-accent-contrast: #000000;
+  --color-error: #ffb3b3;
+  --color-error-bg: #000000;
+  --color-warning-bg: #000000;
+  --color-warning-border: #ffd37a;
+  --color-tint: #0c2417;
+  --color-sunken: #1a1a1a;
+  --color-ok: #86efac;
+  --color-ok-ink: #bbf7d0;
+  --color-ok-bg: #000000;
+  --color-pour: #67e8f9;
+  --color-contre: #f0abfc;
+  --shadow-float: 0 0 0 1px #ffffff;
+  --color-danger: #ffb3b3;
+  --color-on-danger: #000000;
+  --color-danger-bg: #000000;
+  --color-danger-ink: #ffffff;
+  --color-info-bg: #000000;
+  --color-warn-ink: #ffd9a0;
+  --color-bubble-ink: #ffffff;
+  --focus-color: #8fb8ff;
+  --color-bubble-edge: #ffffff;
+  --focus-ring: 3px solid var(--focus-color);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"][data-palette="high-contrast"] {
+    --color-ink: #ffffff;
+    --color-ink-soft: #f0f0f0;
+    --color-paper: #000000;
+    --color-surface: #000000;
+    --color-border: #ffffff;
+    --color-muted-border: #ffffff;
+    --color-accent: #9be8b5;
+    --color-accent-dark: #c4f5d6;
+    --color-accent-contrast: #000000;
+    --color-error: #ffb3b3;
+    --color-error-bg: #000000;
+    --color-warning-bg: #000000;
+    --color-warning-border: #ffd37a;
+    --color-tint: #0c2417;
+    --color-sunken: #1a1a1a;
+    --color-ok: #86efac;
+    --color-ok-ink: #bbf7d0;
+    --color-ok-bg: #000000;
+    --color-pour: #67e8f9;
+    --color-contre: #f0abfc;
+    --shadow-float: 0 0 0 1px #ffffff;
+    --color-danger: #ffb3b3;
+    --color-on-danger: #000000;
+    --color-danger-bg: #000000;
+    --color-danger-ink: #ffffff;
+    --color-info-bg: #000000;
+    --color-warn-ink: #ffd9a0;
+    --color-bubble-ink: #ffffff;
+    --focus-color: #8fb8ff;
+    --color-bubble-edge: #ffffff;
+    --focus-ring: 3px solid var(--focus-color);
+  }
+}
+/* Réglage « Automatique » : prefers-contrast: more donne le contraste élevé même avec la palette par défaut. */
+@media (prefers-contrast: more) {
+  :root[data-theme="auto"][data-palette="default"] {
+    --color-ink: #000000;
+    --color-ink-soft: #1a1a1a;
+    --color-paper: #ffffff;
+    --color-surface: #ffffff;
+    --color-border: #000000;
+    --color-muted-border: #000000;
+    --color-accent: #003d1f;
+    --color-accent-dark: #002a15;
+    --color-accent-contrast: #ffffff;
+    --color-error: #7a0000;
+    --color-error-bg: #ffffff;
+    --color-warning-bg: #ffffff;
+    --color-warning-border: #5c3700;
+    --color-tint: #e8f4ec;
+    --color-sunken: #ececec;
+    --color-ok: #005a24;
+    --color-ok-ink: #003d1f;
+    --color-ok-bg: #ffffff;
+    --color-pour: #005566;
+    --color-contre: #7a0a86;
+    --color-danger: #7a0000;
+    --color-on-danger: #ffffff;
+    --color-danger-bg: #ffffff;
+    --color-danger-ink: #000000;
+    --color-info-bg: #ffffff;
+    --color-warn-ink: #4a1d00;
+    --color-bubble-ink: #ffffff;
+    --focus-color: #0030c0;
+    --color-bubble-edge: #000000;
+    --color-action: #7a2200;
+    --color-news: #00338d;
+    --focus-ring: 3px solid var(--focus-color);
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root[data-theme="auto"][data-palette="default"] {
+    --color-ink: #ffffff;
+    --color-ink-soft: #f0f0f0;
+    --color-paper: #000000;
+    --color-surface: #000000;
+    --color-border: #ffffff;
+    --color-muted-border: #ffffff;
+    --color-accent: #9be8b5;
+    --color-accent-dark: #c4f5d6;
+    --color-accent-contrast: #000000;
+    --color-error: #ffb3b3;
+    --color-error-bg: #000000;
+    --color-warning-bg: #000000;
+    --color-warning-border: #ffd37a;
+    --color-tint: #0c2417;
+    --color-sunken: #1a1a1a;
+    --color-ok: #86efac;
+    --color-ok-ink: #bbf7d0;
+    --color-ok-bg: #000000;
+    --color-pour: #67e8f9;
+    --color-contre: #f0abfc;
+    --shadow-float: 0 0 0 1px #ffffff;
+    --color-danger: #ffb3b3;
+    --color-on-danger: #000000;
+    --color-danger-bg: #000000;
+    --color-danger-ink: #ffffff;
+    --color-info-bg: #000000;
+    --color-warn-ink: #ffd9a0;
+    --color-bubble-ink: #ffffff;
+    --focus-color: #8fb8ff;
+    --color-bubble-edge: #ffffff;
+    --color-action: #7a2200;
+    --color-news: #00338d;
+    --focus-ring: 3px solid var(--focus-color);
+  }
+}
+
+/* ===== Tranche 19 : boutons et formulaires courts (boîte « Ajouter » et pages de repli) =====
+   Uniquement des jetons existants : aucune couleur nouvelle. Cibles >= 44 px (48 px pour le bouton principal). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0.5rem 1.2rem;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-button);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  overflow-wrap: break-word;
+}
+.btn:hover {
+  background: var(--color-accent-dark);
+  border-color: var(--color-accent-dark);
+}
+.btn.secondary {
+  background: transparent;
+  color: var(--color-accent-dark);
+}
+.btn.secondary:hover {
+  background: var(--color-tint);
+}
+.btn.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-accent-dark);
+  text-decoration: underline;
+}
+.btn.ghost:hover {
+  background: var(--color-tint);
+}
+.btn.small {
+  min-height: 44px;
+  padding: 0.25rem 0.9rem;
+}
+
+.add-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 34rem;
+  margin: 0;
+}
+.add-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.add-form .lbl {
+  font-weight: 600;
+}
+.add-form input[type="text"],
+.add-form input[type="number"],
+.add-form input[type="datetime-local"],
+.add-form input[type="date"],
+.add-form input[type="time"],
+.add-form select,
+.add-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--color-field-border);
+  border-radius: var(--radius-button);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+.add-form textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+.add-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.add-form legend {
+  padding: 0;
+  font-weight: 600;
+}
+.add-form .choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-weight: 400;
+  overflow-wrap: break-word;
+}
+.add-form .choice input {
+  flex: 0 0 auto;
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.add-form .check-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+.add-form .hint {
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-small);
+}
+.add-form .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.more {
+  border: 0;
+}
+.more > summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  min-height: 44px;
+  padding: 0.25rem 0;
+  font-weight: 600;
+  color: var(--color-accent-dark);
+  cursor: pointer;
+}
+.more[open] > summary {
+  margin-bottom: var(--space-2);
+}

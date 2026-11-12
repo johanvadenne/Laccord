@@ -1,0 +1,54 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: laccord
+      POSTGRES_PASSWORD: laccord
+      POSTGRES_DB: laccord
+    volumes:
+      - laccord_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U laccord -d laccord"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://laccord:laccord@postgres:5432/laccord?schema=public"
+      AUTH_SECRET: "dev-only-auth-secret-do-not-use-in-prod"
+      SESSION_SECRET: "dev-only-session-secret-do-not-use-in-prod"
+      WEB_BASE_URL: "http://localhost:3000"
+      MAIL_DRIVER: "console"
+      PORT: "3001"
+      NODE_ENV: "development"
+    ports:
+      - "3001:3001"
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      # Depuis le conteneur web, l'API est jointe par son nom de service Docker.
+      API_BASE_URL: "http://api:3001"
+      PORT: "3000"
+      ORIGIN: "http://localhost:3000"
+    ports:
+      - "3000:3000"
+
+volumes:
+  laccord_postgres_data:

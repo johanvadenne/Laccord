@@ -1,0 +1,47 @@
+{
+  "_comment": "Avis npm audit (high/critical) acceptes, avec justification. Cle d'exception = (id, package). Toute NOUVELLE alerte high/critical hors de cette liste, ou une exception dont la date de revue (reviewBefore) est depassee, fait echouer scripts/ci.sh.",
+  "exceptions": [
+    {
+      "id": "GHSA-5gmw-xhrv-c9v3",
+      "package": "tinypool",
+      "reason": "Dependance de TEST (vitest) : jamais deployee. Exige de controler les options passees au pool de workers ; nos tests n'en recoivent aucune de l'exterieur. Correctif = vitest 5 (majeur).",
+      "reviewedAt": "2026-10-26",
+      "reviewBefore": "2027-01-31"
+    },
+    {
+      "id": "GHSA-85c8-ppgw-ccpr",
+      "package": "tinypool",
+      "reason": "Idem : outil de test uniquement, entrees non controlees par un tiers.",
+      "reviewedAt": "2026-10-26",
+      "reviewBefore": "2027-01-31"
+    },
+    {
+      "id": "GHSA-5xrq-8626-4rwp",
+      "package": "vitest",
+      "reason": "Concerne le serveur Vitest UI, jamais lance (ni en CI, ni en local) ; outil de dev non deploye. Correctif = vitest 5 (majeur, a planifier).",
+      "reviewedAt": "2026-10-26",
+      "reviewBefore": "2027-01-31"
+    },
+    {
+      "id": "GHSA-fx2h-pf6j-xcff",
+      "package": "vite",
+      "reason": "Serveur de DEV de Vite sous Windows (server.fs.deny) : le serveur de dev n'est jamais expose hors de la machine ; la production sert le build adapter-node, sans serveur Vite. Correctif = vite 8 (majeur).",
+      "reviewedAt": "2026-10-26",
+      "reviewBefore": "2027-01-31"
+    },
+    {
+      "id": "GHSA-587h-7wmj-h5pm",
+      "package": "vite",
+      "reason": "launch-editor (ouverture d'editeur du serveur de dev), Windows : dev uniquement, non deploye.",
+      "reviewedAt": "2026-10-26",
+      "reviewBefore": "2027-01-31"
+    },
+    {
+      "id": "GHSA-mrhx-c7xc-m3w5",
+      "package": "zod",
+      "reason": "Memoire consommee par la validation de tres grandes collections : l'API borne desormais TOUT corps de requete a 256 Ko (app.ts, MAX_REQUEST_BODY_BYTES) et les routes publiques a 16 Ko, ce qui borne aussi les collections validees. Correctif = zod 4 + @hono/zod-openapi 1.x (reecriture du contrat, majeure risquee) : a planifier.",
+      "reviewedAt": "2026-10-26",
+      "reviewBefore": "2027-01-31"
+    }
+  ]
+}

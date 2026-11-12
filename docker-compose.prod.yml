@@ -1,0 +1,145 @@
+# Pile de production (VPS Infomaniak Lite : 1 vCPU, 2 Go de RAM, 2 Go de swap).
+# Lancée depuis ~/laccord sur le serveur par scripts/deploy.sh. Les secrets
+# viennent du fichier .env du serveur (jamais committé, voir .env.prod.example).
+#
+# Seul Caddy publie des ports (80/443). PostgreSQL, l'API et le web restent sur
+# le réseau interne Docker : Docker contourne ufw pour les ports publiés, il ne
+# faut donc jamais ajouter de `ports:` aux autres services.
+
+name: laccord
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: laccord
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}
+      POSTGRES_DB: laccord
+    # Réglages pour 2 Go de RAM partagés avec l'API, le web et Caddy.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=512MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=50
+    volumes:
+      - laccord_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U laccord -d laccord"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 500M
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      DATABASE_URL: "postgresql://laccord:${POSTGRES_PASSWORD}@postgres:5432/laccord?schema=public"
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET manquant}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET manquant}
+      # Cle DEDIEE des bulletins de sondage anonyme (>= 32 octets : openssl rand -hex 32), differente de AUTH_SECRET.
+      POLL_BALLOT_KEY: ${POLL_BALLOT_KEY:?POLL_BALLOT_KEY manquant}
+      # Seulement pendant une rotation de la cle ci-dessus (ancienne valeur).
+      POLL_BALLOT_KEY_PREVIOUS: ${POLL_BALLOT_KEY_PREVIOUS:-}
+      # Cle DEDIEE des jetons d'acces exterieurs (liens publics, invitations personnelles) et des adresses des invites
+      # (>= 32 octets : openssl rand -hex 32), differente de AUTH_SECRET et de POLL_BALLOT_KEY.
+      PUBLIC_TOKEN_KEY: ${PUBLIC_TOKEN_KEY:?PUBLIC_TOKEN_KEY manquant}
+      # Seulement pendant une rotation de la cle ci-dessus (ancienne valeur).
+      PUBLIC_TOKEN_KEY_PREVIOUS: ${PUBLIC_TOKEN_KEY_PREVIOUS:-}
+      # Cle DEDIEE de l'opposition « ne plus m'ecrire » (empreintes canoniques des adresses, jetons d'opposition). JAMAIS tournee :
+      # pas de variable PREVIOUS (>= 32 octets : openssl rand -hex 32), differente de toutes les autres cles.
+      EMAIL_OPTOUT_KEY: ${EMAIL_OPTOUT_KEY:?EMAIL_OPTOUT_KEY manquant}
+      # X-Forwarded-For n'est cru que si la connexion vient du reseau Docker interne (web, Caddy) : jamais d'un client direct.
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
+      WEB_BASE_URL: ${WEB_BASE_URL:-https://app.vad-n.fr}
+      # Adresse publique de l'API (en-tete List-Unsubscribe des e-mails d'invitation).
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-https://api.vad-n.fr}
+      # "console" est refuse en production (il afficherait les jetons et les codes dans les journaux).
+      MAIL_DRIVER: ${MAIL_DRIVER:-smtp}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      NODE_OPTIONS: --max-old-space-size=300
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 450M
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # Depuis le conteneur web, l'API est jointe par son nom de service Docker.
+      API_BASE_URL: "http://api:3001"
+      ORIGIN: ${WEB_BASE_URL:-https://app.vad-n.fr}
+      # Adresse du visiteur = derniere entree de X-Forwarded-For, posee par Caddy (qui ecrase toute valeur envoyee par le client).
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: "1"
+      NODE_OPTIONS: --max-old-space-size=200
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3000/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 300M
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    deploy:
+      resources:
+        limits:
+          memory: 100M
+
+volumes:
+  laccord_postgres_data:
+  caddy_data:
+  caddy_config:
